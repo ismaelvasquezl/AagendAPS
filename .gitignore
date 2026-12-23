@@ -1,0 +1,16 @@
+# ===== Datos sensibles (Ley 19.628 / Ley 20.584): NO versionar =====
+# Reportes de entrada (contienen RUN y nombres) y salidas generadas.
+entradas/
+salidas/
+*.xls
+*.xlsx
+*.csv
+# Excepción: plantillas sin datos reales (si alguna vez se agrega una)
+!*_PLANTILLA_vacia.csv
+
+# ===== Python =====
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/

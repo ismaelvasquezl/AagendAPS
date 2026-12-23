@@ -76,13 +76,22 @@ CONFIG = {
     #   "sumar"     -> suma los estados por RUN+CENTRO en una sola fila.
     "POLITICA_DUPLICADOS": "reportar",
 
-    # (Opcional) Tabla de mapeo RUN -> categoría profesional. Si el archivo existe,
-    # se usa para rellenar DIM_PROFESIONAL.categoria_profesional SIN rehacer el proceso.
-    # Formato CSV (UTF-8, con cabecera): RUN,categoria_profesional
-    #   Ej:  17452117-4,Médico
+    # (Opcional) Tabla de mapeo RUN -> categoría profesional (+ ID_PROFESIONAL).
+    # Si el archivo existe, se usa para rellenar DIM_PROFESIONAL SIN rehacer el proceso.
+    # Separador autodetectado (',' o ';'). Cabecera flexible; columnas reconocidas:
+    #   RUN, categoria_profesional, ID_PROFESIONAL (esta última opcional).
+    #   Ej:  17452117-4;Médico;P-000011
+    # ID_PROFESIONAL es la llave del informe "Listado de cupos agendados": permite
+    # cruzar ambos reportes. Valores "#N/D", "N/D", "-" se tratan como vacío.
     # Dejar en None para no aplicar mapeo.
     "MAPEO_CATEGORIAS": "entradas/mapeo_categorias.csv",
 }
+
+# Marcadores de valor nulo que pueden venir en la tabla de mapeo.
+NULOS_MAPEO = {"", "#N/D", "N/D", "#N/A", "N/A", "NAN", "NA", "-", "--"}
+
+# Categorías que identifican agendas de prueba / no productivas.
+PREFIJOS_PRUEBA = ("PRUEBA",)
 
 # --- Constantes de dominio (no cambian entre periodos) ---------------
 
@@ -145,6 +154,8 @@ class QC:
     centro_nombre_original: dict = field(default_factory=dict)  # etiqueta_usada -> nombre_en_archivo
     cuadratura_centro: list = field(default_factory=list)       # (centro, suma_orig, suma_recalc, ok)
     categorias_mapeadas: tuple | None = None                    # (con_categoria, sin_categoria)
+    ids_mapeados: tuple | None = None                           # (con_id, sin_id)
+    agendas_prueba: list = field(default_factory=list)          # (run, nombre, categoria)
 
 
 # ======================================================================
@@ -208,6 +219,47 @@ def normalizar_nombre(nombre_crudo: str) -> str:
     s = (nombre_crudo or "").strip().upper()
     s = re.sub(r"\s+", " ", s)
     return s
+
+
+def _limpiar_valor_mapeo(x) -> str:
+    """Normaliza un valor de la tabla de mapeo; '#N/D', '-', etc. -> ''."""
+    s = str(x).strip()
+    return "" if s.upper() in NULOS_MAPEO else s
+
+
+def cargar_mapeo(ruta: str):
+    """
+    Lee la tabla de mapeo RUN -> (categoría, id_profesional).
+    - Autodetecta el separador (',' o ';').
+    - Reconoce columnas por nombre, sin distinguir mayúsculas: 'RUN',
+      'categoria_profesional', 'ID_PROFESIONAL' (esta última opcional).
+    Devuelve (mapa_categoria, mapa_id) con el RUN normalizado como llave,
+    o (None, None) si el archivo no tiene las columnas mínimas.
+    """
+    try:
+        mp = pd.read_csv(ruta, sep=None, engine="python",
+                         dtype=str, encoding="utf-8-sig").fillna("")
+    except UnicodeDecodeError:
+        mp = pd.read_csv(ruta, sep=None, engine="python",
+                         dtype=str, encoding="latin-1").fillna("")
+    # localizar columnas por nombre (case-insensitive)
+    cols = {c.strip().lower(): c for c in mp.columns}
+    col_run = cols.get("run")
+    col_cat = cols.get("categoria_profesional") or cols.get("categoria")
+    col_id = cols.get("id_profesional") or cols.get("id")
+    if not col_run or not col_cat:
+        log.warning("El mapeo %s no tiene columnas 'RUN' y 'categoria_profesional'; se omite.",
+                    ruta)
+        return None, None
+    mp["_run"] = mp[col_run].map(normalizar_run)
+    mapa_cat = {r: _limpiar_valor_mapeo(c)
+                for r, c in zip(mp["_run"], mp[col_cat]) if r}
+    if col_id:
+        mapa_id = {r: _limpiar_valor_mapeo(i)
+                   for r, i in zip(mp["_run"], mp[col_id]) if r}
+    else:
+        mapa_id = {}
+    return mapa_cat, mapa_id
 
 
 def a_entero(valor, trazar: list, ctx: tuple) -> int:
@@ -413,24 +465,31 @@ def construir_dimensiones_y_fact(df: pd.DataFrame, periodo: dict, qc: QC):
         .sort_values("RUN")
         .reset_index(drop=True)
     )
+    dim_prof["id_profesional"] = ""         # llave puente con "Listado de cupos agendados"
     dim_prof["categoria_profesional"] = ""  # columna lista para completar después
 
-    # (Opcional) rellenar categoría desde tabla de mapeo RUN -> categoría.
+    # (Opcional) rellenar categoría e id_profesional desde la tabla de mapeo.
     ruta_mapeo = CONFIG.get("MAPEO_CATEGORIAS")
     if ruta_mapeo and os.path.isfile(ruta_mapeo):
-        mp = pd.read_csv(ruta_mapeo, dtype=str, encoding="utf-8-sig").fillna("")
-        mp.columns = [c.strip() for c in mp.columns]
-        if {"RUN", "categoria_profesional"}.issubset(mp.columns):
-            mp["RUN"] = mp["RUN"].map(normalizar_run)
-            mapa_cat = dict(zip(mp["RUN"], mp["categoria_profesional"].str.strip()))
+        mapa_cat, mapa_id = cargar_mapeo(ruta_mapeo)
+        if mapa_cat is not None:
             dim_prof["categoria_profesional"] = dim_prof["RUN"].map(mapa_cat).fillna("")
-            faltan = int((dim_prof["categoria_profesional"] == "").sum())
-            log.info("Mapeo de categorías aplicado desde %s (%d RUN sin categoría).",
-                     ruta_mapeo, faltan)
-            qc.categorias_mapeadas = (int((dim_prof["categoria_profesional"] != "").sum()), faltan)
-        else:
-            log.warning("El archivo de mapeo %s no tiene columnas 'RUN,categoria_profesional'.",
-                        ruta_mapeo)
+            dim_prof["id_profesional"] = dim_prof["RUN"].map(mapa_id).fillna("")
+            con_cat = int((dim_prof["categoria_profesional"] != "").sum())
+            con_id = int((dim_prof["id_profesional"] != "").sum())
+            n = len(dim_prof)
+            qc.categorias_mapeadas = (con_cat, n - con_cat)
+            qc.ids_mapeados = (con_id, n - con_id)
+            # Agendas de prueba (según categoría)
+            for _, r in dim_prof.iterrows():
+                if str(r["categoria_profesional"]).upper().startswith(PREFIJOS_PRUEBA):
+                    qc.agendas_prueba.append((r["RUN"], r["nombre"], r["categoria_profesional"]))
+            log.info("Mapeo aplicado desde %s: %d/%d con categoría, %d/%d con ID_PROFESIONAL, "
+                     "%d agenda(s) de prueba.",
+                     ruta_mapeo, con_cat, n, con_id, n, len(qc.agendas_prueba))
+
+    # Orden de columnas de DIM_PROFESIONAL
+    dim_prof = dim_prof[["RUN", "id_profesional", "nombre", "categoria_profesional"]]
 
     # DIM_ESTADO_CITA (los 5 estados que componen la agenda)
     dim_estado = pd.DataFrame(
@@ -463,10 +522,17 @@ def construir_dimensiones_y_fact(df: pd.DataFrame, periodo: dict, qc: QC):
     return dim_centro, dim_prof, dim_estado, dim_periodo, fact
 
 
-def construir_indicadores(df: pd.DataFrame) -> pd.DataFrame:
-    """Indicadores de gestión APS, con control de divisiones por cero."""
+def construir_indicadores(df: pd.DataFrame, dim_prof: pd.DataFrame) -> pd.DataFrame:
+    """Indicadores de gestión APS, con control de divisiones por cero.
+
+    Se enriquece con categoria_profesional e id_profesional (desde DIM_PROFESIONAL)
+    para permitir análisis por categoría y el cruce con el informe de cupos agendados.
+    """
     def pct(num, den):
         return round(100.0 * num / den, 2) if den else None
+
+    cat_por_run = dict(zip(dim_prof["RUN"], dim_prof["categoria_profesional"]))
+    id_por_run = dict(zip(dim_prof["RUN"], dim_prof["id_profesional"]))
 
     filas = []
     for _, r in df.iterrows():
@@ -478,7 +544,9 @@ def construir_indicadores(df: pd.DataFrame) -> pd.DataFrame:
         filas.append({
             "CENTRO": r["CENTRO"],
             "RUN": r["RUN"],
+            "ID_PROFESIONAL": id_por_run.get(r["RUN"], ""),
             "NOMBRE": r["NOMBRE"],
+            "CATEGORIA": cat_por_run.get(r["RUN"], ""),
             "Total": total,
             "% Asistencia": pct(asi, gestionadas),
             "% Ocupacion": pct(asi + na + cit, base_ocup),
@@ -542,14 +610,23 @@ def construir_control_calidad(df: pd.DataFrame, originales: dict, qc: QC) -> pd.
             [(run, f"'{a}' vs '{b}'") for (run, a, b) in qc.conflictos_nombre]
             or [("(ninguno)", "")])
 
-    # Mapeo de categorías profesionales
+    # Mapeo de categorías profesionales e ID_PROFESIONAL
     if qc.categorias_mapeadas is not None:
         con, sin = qc.categorias_mapeadas
-        seccion("10) MAPEO CATEGORÍA PROFESIONAL (RUN -> categoría)",
-                [("RUN con categoría asignada", con), ("RUN sin categoría (pendiente)", sin)])
+        filas_map = [("RUN con categoría asignada", con),
+                     ("RUN sin categoría (pendiente)", sin)]
+        if qc.ids_mapeados is not None:
+            cid, sid = qc.ids_mapeados
+            filas_map += [("RUN con ID_PROFESIONAL (puente cupos agendados)", cid),
+                          ("RUN sin ID_PROFESIONAL", sid)]
+        seccion("10) MAPEO CATEGORÍA / ID_PROFESIONAL (RUN -> categoría, id)", filas_map)
+        # Agendas de prueba detectadas por categoría
+        seccion("11) AGENDAS DE PRUEBA / NO PRODUCTIVAS (categoría PRUEBA*)",
+                [(f"{run} | {nom}", cat) for (run, nom, cat) in qc.agendas_prueba]
+                or [("(ninguna)", "")])
     else:
-        seccion("10) MAPEO CATEGORÍA PROFESIONAL",
-                [("No se aplicó tabla de mapeo", "categoria_profesional queda vacía")])
+        seccion("10) MAPEO CATEGORÍA / ID_PROFESIONAL",
+                [("No se aplicó tabla de mapeo", "categoria_profesional e id_profesional quedan vacíos")])
 
     # Nulos convertidos a 0
     muestra = qc.nulos_a_cero[:50]
@@ -674,7 +751,7 @@ def procesar(args) -> None:
     periodo = resolver_periodo(args, periodos)
     dim_centro, dim_prof, dim_estado, dim_periodo, fact = \
         construir_dimensiones_y_fact(df_cons, periodo, qc)
-    df_ind = construir_indicadores(df_cons)
+    df_ind = construir_indicadores(df_cons, dim_prof)
     df_qc = construir_control_calidad(df_cons, {}, qc)
 
     # Salidas
@@ -708,7 +785,9 @@ def procesar(args) -> None:
     print(f"Dif. totales          : {len(qc.dif_totales)}")
     print(f"Conflictos de nombre  : {len(qc.conflictos_nombre)}")
     print(f"Nulos/'-' -> 0        : {len(qc.nulos_a_cero)}")
-    print(f"Categorías mapeadas   : {qc.categorias_mapeadas}")
+    print(f"Categorías mapeadas   : {qc.categorias_mapeadas}  (con/sin)")
+    print(f"ID_PROFESIONAL mapeados: {qc.ids_mapeados}  (con/sin)")
+    print(f"Agendas de prueba     : {len(qc.agendas_prueba)} -> {[a[0] for a in qc.agendas_prueba]}")
     for centro, so, sr in qc.cuadratura_centro:
         print(f"Cuadratura {centro}: orig={so} recalc={sr} -> {'OK' if so==sr else 'DESCUADRE'}")
     print(f"Periodo               : {periodo}")
@@ -727,9 +806,13 @@ def construir_argumentos() -> argparse.Namespace:
                    help="Fecha fin AAAA-MM-DD (si no, se autodetecta del archivo).")
     p.add_argument("--salida-dir", dest="salida_dir",
                    help="Carpeta de salida (sobrescribe CONFIG).")
+    p.add_argument("--mapeo", dest="mapeo",
+                   help="Ruta al CSV de mapeo RUN->categoría/ID_PROFESIONAL (sobrescribe CONFIG).")
     args = p.parse_args()
     if args.salida_dir:
         CONFIG["SALIDA_DIR"] = args.salida_dir
+    if args.mapeo:
+        CONFIG["MAPEO_CATEGORIAS"] = args.mapeo
     return args
 
 

@@ -60,7 +60,7 @@ pip install pandas openpyxl beautifulsoup4
 |-------------------|-----------------------------------------------------------------------|
 | `CONSOLIDADO`     | Tabla ancha, 1 fila por profesional/centro (uso directo en Excel).    |
 | `FACT_AGENDA`     | Hechos en formato largo: 1 fila por profesional × estado.             |
-| `DIM_PROFESIONAL` | Catálogo de profesionales (RUN único) + `categoria_profesional`.      |
+| `DIM_PROFESIONAL` | Catálogo de profesionales (RUN único) + `id_profesional` + `categoria_profesional`. |
 | `DIM_CENTRO`      | Catálogo de establecimientos.                                         |
 | `DIM_ESTADO_CITA` | Catálogo de los 5 estados de cita.                                    |
 | `DIM_PERIODO`     | Periodo del reporte (año, mes, fechas).                               |
@@ -83,6 +83,7 @@ PK id_centro          PK id_periodo            PK id_estado
 DIM_PROFESIONAL
 ---------------
 PK RUN
+   id_profesional          (llave puente con "Listado de cupos agendados"; vacía si no hay mapeo)
    nombre
    categoria_profesional   (vacía; se completa con tabla de mapeo, ver §7)
 
@@ -134,31 +135,43 @@ Incluye, por sección:
 7. Diferencias de total original vs. recalculado.
 8. Conflictos de nombre para un mismo RUN.
 9. Valores nulos / `-` convertidos a 0 (con muestra).
-10. Estado del mapeo de categorías profesionales.
+10. Estado del mapeo: RUN con/sin categoría y con/sin `ID_PROFESIONAL`.
+11. Agendas de prueba / no productivas (categoría `PRUEBA*`, ej. URGENCIA y PRUEBA).
 
 ---
 
-## 7. Agregar la categoría profesional (sin rehacer el proceso)
+## 7. Categoría profesional e ID_PROFESIONAL (tabla de mapeo)
 
-El reporte **no trae** la categoría. Para incorporarla:
+El reporte **no trae** la categoría. Se incorpora con una tabla de mapeo por RUN,
+que además puede traer el `ID_PROFESIONAL` (la llave del informe
+*"Listado de cupos agendados"*), de modo que ambos reportes se puedan cruzar.
 
-1. Cree un CSV `entradas/mapeo_categorias.csv` (UTF-8) con cabecera:
+1. Prepare un CSV `entradas/mapeo_categorias.csv`. El separador puede ser `,` o `;`
+   (se autodetecta) y la codificación UTF-8. Cabecera reconocida (sin distinguir
+   mayúsculas), con `ID_PROFESIONAL` opcional:
    ```csv
-   RUN,categoria_profesional
-   17452117-4,Médico
-   13214639-K,Enfermera/o
+   RUN;nombre;categoria_profesional;ID_PROFESIONAL
+   17452117-4;RENE ZAMBRA ALLENDE;MEDICO;P-000011
+   13214639-K;AIDA GUERRERO CLAVIJO;ASISTENTE SOCIAL;P-000020
    ...
    ```
    Puede partir de la plantilla `mapeo_categorias_PLANTILLA.csv` que el script deja en
-   `salidas/` (ya viene con todos los RUN y nombres; solo complete la 3ª columna).
-   Categorías sugeridas: Médico, Enfermera/o, Matrón/a, Nutricionista, Psicólogo/a,
-   Kinesiólogo/a, TENS, Odontólogo/a, Asistente Social, etc.
-2. Deje la ruta en `CONFIG["MAPEO_CATEGORIAS"]` (ya viene apuntada a ese archivo).
+   `salidas/` (trae todos los RUN y nombres). Valores `#N/D`, `N/D`, `-` se tratan como vacío.
+2. Deje la ruta en `CONFIG["MAPEO_CATEGORIAS"]` (ya viene apuntada) o pásela por
+   línea de comandos con `--mapeo RUTA`.
 3. Vuelva a ejecutar `python3 procesar_agendas.py`.
 
-La columna `categoria_profesional` de `DIM_PROFESIONAL` se rellena por *left join* sobre
-el RUN. El archivo de mapeo se mantiene de un mes a otro; solo se agregan los RUN nuevos.
-Como RUN es la clave, la categoría se propaga a todos los centros donde atiende el profesional.
+Efecto: `DIM_PROFESIONAL` rellena `categoria_profesional` e `id_profesional` por *left join*
+sobre el RUN, y la hoja `INDICADORES` agrega las columnas `CATEGORIA` e `ID_PROFESIONAL`
+(para analizar por categoría y para el cruce). El mapeo se mantiene de un mes a otro;
+solo se agregan los RUN nuevos. Como RUN es la clave, la categoría se propaga a todos
+los centros donde atiende el profesional.
+
+> **Cruce con "Listado de cupos agendados".** Si ese informe se consolida con su
+> `ID_PROFESIONAL` como llave, puede unirlo a esta base por `ID_PROFESIONAL`
+> (o por RUN usando `DIM_PROFESIONAL` como puente RUN ↔ ID_PROFESIONAL).
+> Los RUN sin `ID_PROFESIONAL` (`#N/D`) quedan listados en CONTROL_CALIDAD §10
+> para completarlos manualmente.
 
 ---
 
@@ -170,4 +183,4 @@ Como RUN es la clave, la categoría se propaga a todos los centros donde atiende
 | `SALIDA_DIR`          | Carpeta de salida. |
 | `PERIODO_INICIO/FIN`  | `None` = autodetectar del archivo; o fije `AAAA-MM-DD`. |
 | `POLITICA_DUPLICADOS` | `"reportar"` (defecto, no consolida) o `"sumar"` (suma estados por RUN+CENTRO). |
-| `MAPEO_CATEGORIAS`    | Ruta al CSV RUN→categoría, o `None`. |
+| `MAPEO_CATEGORIAS`    | Ruta al CSV RUN→categoría/ID_PROFESIONAL (`,` o `;`), o `None`. También `--mapeo RUTA`. |

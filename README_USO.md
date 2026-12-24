@@ -259,3 +259,44 @@ cápita propio de Guanaqueros), por eso las tasas por 1.000 son a nivel establec
 3. Corre `python3 fusionar.py ...` (comando de §9).
 4. Revisa la hoja COBERTURA y los `chk_*` de FUSION_PROFESIONAL.
 5. Usa `fusion_oferta_demanda.csv` en Power BI y los CSV de `cupos/` para el detalle.
+
+---
+
+## 11. Proyección de demanda 2027 — `proyeccion_2027.py`
+
+Proyecta la demanda 2027 reasignando el **patrón real 2026** al calendario 2027.
+
+```bash
+python3 proyeccion_2027.py \
+  --cupos     entradas/BBDD_cupos.xlsm \
+  --mapeo     entradas/mapeo_categorias.csv \
+  --percapita entradas/Percapita_por_sexo_y_edad.xlsx \
+  --factor-crecimiento 1.0 \
+  --reduccion-noshow 0.20 \
+  --out-dir salidas
+```
+
+Método: promedio de citas por **día operativo** según (mes × día de semana) en 2026
+(excluye feriados 2026) → se aplica al calendario 2027 (feriados chilenos 2027 en 0) →
+se desagrega por categoría/dispositivo con la mezcla real 2026 y por edad con las tasas
+por 1.000 inscritos → se aplica la inasistencia observada (atendidas vs. no-show).
+
+Salida `proyeccion_demanda_2027.xlsx`:
+- **SUPUESTOS**: método y límites honestos (es línea base, no pronóstico con tendencia).
+- **PROY_MENSUAL**: citas, atendidas esperadas y no-show esperado por mes (+ CSV).
+- **PROY_CATEGORIA** / **PROY_DISPOSITIVO**: lo mismo por estamento y por centro.
+- **PROY_EDAD**: demanda esperada por banda etaria (tasa de uso 2026 × población). Nota:
+  es el **perfil estructural** (suma = base 2026) y puede diferir del total mensual, que
+  está reproyectado al calendario 2027 (que tiene más días operativos que el 2026 truncado).
+- **ESCENARIOS**: base vs. recordatorios (reduce no-show); muestra capacidad recuperada.
+- **PROY_DIARIA_2027**: calendario diario con la citas proyectada por día.
+
+Parámetros clave:
+- `--factor-crecimiento` (default 1.0 = sin crecimiento): úselo solo si la dirección fija
+  una meta (p. ej. 1.03 = +3%). No se inventa tendencia.
+- `--reduccion-noshow` (default 0.20): reducción relativa del no-show del escenario de
+  recordatorios.
+- Feriados 2027: lista `FERIADOS_2027` editable dentro del script (verificar movibles).
+
+> Es una proyección de citas **agendadas**, no de demanda insatisfecha / lista de espera.
+> La población per cápita es a nivel establecimiento (incluye el sector Guanaqueros).

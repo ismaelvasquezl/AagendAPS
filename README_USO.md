@@ -9,13 +9,30 @@ en una base de datos consolidada, normalizada y con control de calidad.
 
 ---
 
+## 0. Mapa del proyecto (integrado OFERTA + DEMANDA + POBLACIÓN)
+
+Tres fuentes complementarias del CESFAM Tongoy / PSR Guanaqueros, unidas en un solo flujo:
+
+| Script | Rol | Fuente |
+|--------|-----|--------|
+| `procesar_agendas.py` | **OFERTA**: cupos disponibles/bloqueados/libres, % ocupación | "Hora Profesional v/s Pacientes Atendidos" (.xls) |
+| `pipeline_cupos.py`   | **DEMANDA**: citas, inasistencia real (no-show), modelo predictivo, demanda diaria | "Listado de cupos agendados" (.xlsm) |
+| `percapita.py`        | **POBLACIÓN**: denominador para tasas por 1.000 inscritos | "Percápita por sexo y edad" (.xlsx) |
+| `fusionar.py`         | **ORQUESTADOR**: corre los tres y produce la tabla única por profesional + tasas | — |
+
+El puente entre OFERTA y DEMANDA es el **mapeo** `RUN ↔ ID_PROFESIONAL ↔ CENTRO ↔ categoría`.
+Cada script corre también por separado. Ver §9 para el flujo integrado.
+
 ## 1. Requisitos
 
 - Python 3.10+
-- Paquetes: `pandas`, `openpyxl`, `beautifulsoup4`
+- Núcleo (OFERTA): `pandas`, `openpyxl`, `beautifulsoup4`
+- Demanda/modelado (`pipeline_cupos.py`): `numpy`, `scikit-learn`, `joblib`; opcionales `pyarrow` (parquet), `lightgbm`, `prophet`
 
 ```bash
-pip install pandas openpyxl beautifulsoup4
+pip install pandas openpyxl beautifulsoup4 numpy scikit-learn joblib pyarrow
+# opcionales para mejor modelo / pronóstico:
+pip install lightgbm prophet
 ```
 
 ---
@@ -184,3 +201,61 @@ los centros donde atiende el profesional.
 | `PERIODO_INICIO/FIN`  | `None` = autodetectar del archivo; o fije `AAAA-MM-DD`. |
 | `POLITICA_DUPLICADOS` | `"reportar"` (defecto, no consolida) o `"sumar"` (suma estados por RUN+CENTRO). |
 | `MAPEO_CATEGORIAS`    | Ruta al CSV RUN→categoría/ID_PROFESIONAL (`,` o `;`), o `None`. También `--mapeo RUTA`. |
+
+---
+
+## 9. Flujo integrado (OFERTA + DEMANDA + POBLACIÓN) — `fusionar.py`
+
+Un solo comando corre los tres módulos y produce la base fusionada:
+
+```bash
+python3 fusionar.py \
+  --ty      entradas/TY_HORA_PROFESIONAL_VS_PACIENTE_ATENTIDO.xls \
+  --gnq     entradas/GNQ_HORA_PROFESIONAL_VS_PACIENTE_ATENTIDO.xls \
+  --cupos   entradas/BBDD_cupos.xlsm \
+  --mapeo   entradas/mapeo_categorias.csv \
+  --percapita entradas/Percapita_por_sexo_y_edad.xlsx \
+  --con-modelado \
+  --out-dir salidas
+```
+
+- `--percapita` es opcional (agrega población y tasas por 1.000).
+- `--con-modelado` corre además el modelo de inasistencia (más lento). Sin él, igual
+  se calcula la inasistencia real descriptiva.
+
+Produce en `salidas/`:
+- `consolidado_agendas.xlsx` / `.csv` — OFERTA (ver §3).
+- `cupos/` — todas las salidas de DEMANDA (auditoría, métricas por estamento/día/bloque/mes,
+  `validaciones_resumen.csv`, `modelo_noshow_*.joblib`, `predicciones_ausencia.csv`,
+  `demanda_diaria.csv`, `base_limpia.csv/.parquet`, `manifest.json`).
+- `fusion_oferta_demanda.xlsx` / `.csv` — la FUSIÓN (hojas descritas abajo).
+
+### Hojas de `fusion_oferta_demanda.xlsx`
+- **FUSION_PROFESIONAL**: una fila por profesional (RUN), con lado OFERTA (`of_*`) y lado
+  DEMANDA (`dem_*`), más chequeo de reconciliación (`chk_*`) y banderas de cobertura.
+- **COBERTURA**: cuántos profesionales están en oferta, en demanda, en ambos, sin ID.
+- **POBLACION_EDAD_SEXO** / **RESUMEN_POBLACION**: población inscrita (percápita).
+- **TASAS_x1000_EDAD**: tasa de uso de la agenda por 1.000 inscritos, por banda etaria.
+
+### Reconciliación de centros
+El reporte de horas usa `CONSULTORIO TONGOY`; el mapeo/cupos usa `CESFAM TONGOY`. Es el
+mismo establecimiento: `fusionar.py` lo unifica a un **nombre canónico** (`CESFAM TONGOY`).
+Guanaqueros es sector dependiente; el percápita es a nivel establecimiento (no hay per
+cápita propio de Guanaqueros), por eso las tasas por 1.000 son a nivel establecimiento.
+
+### Lecturas honestas (de la fuente, no inventadas)
+- La base de cupos son **citas registradas**, no la oferta total: por sí sola NO permite
+  ocupación ni cupos libres. Esa pieza la aporta `procesar_agendas.py` (OFERTA); por eso
+  la fusión es necesaria para tener el cuadro completo.
+- `of_No_Asistidas` (oferta) y `dem_no_show` (demanda) miden inasistencia desde dos
+  extractos distintos; la columna `chk_dif_inasist` muestra la diferencia para auditarla,
+  no se fuerza a cuadrar.
+- "Citas por 1.000 inscritos" es una **tasa de uso** (las citas son eventos; la población,
+  personas), no una cobertura de personas distintas.
+
+## 10. Uso periódico del flujo integrado (resumen)
+1. Deja en `entradas/` los 3 reportes del mes (horas TY, horas GNQ, cupos) y el mapeo.
+2. Actualiza el mapeo con los RUN/ID nuevos del mes (ver §7).
+3. Corre `python3 fusionar.py ...` (comando de §9).
+4. Revisa la hoja COBERTURA y los `chk_*` de FUSION_PROFESIONAL.
+5. Usa `fusion_oferta_demanda.csv` en Power BI y los CSV de `cupos/` para el detalle.

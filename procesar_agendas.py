@@ -703,12 +703,17 @@ def resolver_periodo(args, periodos_detectados: list[tuple[date, date]]) -> dict
     }
 
 
-def procesar(args) -> None:
+def generar_tablas(args):
+    """
+    Lee las entradas de CONFIG, construye y devuelve todas las tablas EN MEMORIA.
+    Reutilizable desde otros scripts (p. ej. fusionar.py) sin escribir archivos.
+    Devuelve: (tablas: dict[str, DataFrame], periodo: dict, qc: QC, df_cons: DataFrame)
+    """
     qc = QC()
     entradas = CONFIG["ENTRADAS"]
 
     # Permitir sobreescribir rutas por CLI (misma cantidad y orden que CONFIG)
-    if args.rutas:
+    if getattr(args, "rutas", None):
         if len(args.rutas) != len(entradas):
             raise SystemExit(
                 f"--ruta se pasó {len(args.rutas)} vez/veces; se esperaban {len(entradas)} "
@@ -754,12 +759,7 @@ def procesar(args) -> None:
     df_ind = construir_indicadores(df_cons, dim_prof)
     df_qc = construir_control_calidad(df_cons, {}, qc)
 
-    # Salidas
-    os.makedirs(CONFIG["SALIDA_DIR"], exist_ok=True)
-    ruta_xlsx = os.path.join(CONFIG["SALIDA_DIR"], CONFIG["SALIDA_XLSX"])
-    ruta_csv = os.path.join(CONFIG["SALIDA_DIR"], CONFIG["SALIDA_CSV"])
-
-    escribir_excel(ruta_xlsx, {
+    tablas = {
         "CONSOLIDADO": df_cons,
         "FACT_AGENDA": fact,
         "DIM_PROFESIONAL": dim_prof,
@@ -768,7 +768,19 @@ def procesar(args) -> None:
         "DIM_PERIODO": dim_periodo,
         "INDICADORES": df_ind,
         "CONTROL_CALIDAD": df_qc,
-    })
+    }
+    return tablas, periodo, qc, df_cons
+
+
+def procesar(args) -> None:
+    tablas, periodo, qc, df_cons = generar_tablas(args)
+
+    # Salidas
+    os.makedirs(CONFIG["SALIDA_DIR"], exist_ok=True)
+    ruta_xlsx = os.path.join(CONFIG["SALIDA_DIR"], CONFIG["SALIDA_XLSX"])
+    ruta_csv = os.path.join(CONFIG["SALIDA_DIR"], CONFIG["SALIDA_CSV"])
+
+    escribir_excel(ruta_xlsx, tablas)
     escribir_csv(ruta_csv, df_cons)
 
     # --- Vista previa por consola (primeras 10 filas + QC resumido) ---

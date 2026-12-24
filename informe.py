@@ -15,8 +15,27 @@
 #  Uso:  python3 informe.py --salidas salidas --out salidas/informe_ejecutivo.html
 # =====================================================================================
 
-import os, argparse, datetime as dt
+import os, argparse, base64, mimetypes, datetime as dt
 import pandas as pd
+
+MARCA = {
+    "servicio": "Servicio de Salud Coquimbo",
+    "establecimientos": "CESFAM Tongoy + Posta de Salud Rural Guanaqueros",
+    "color": "#0b4ea2", "color2": "#00857a", "sigla": "✚",
+}
+
+
+def _oscurecer(hexc, f=0.72):
+    h = hexc.lstrip("#"); r, g, b = (int(h[i:i+2], 16) for i in (0, 2, 4))
+    return "#%02x%02x%02x" % (int(r*f), int(g*f), int(b*f))
+
+
+def _logo_html(path, sigla):
+    if path and os.path.isfile(path):
+        mt = mimetypes.guess_type(path)[0] or "image/png"
+        b64 = base64.b64encode(open(path, "rb").read()).decode()
+        return f'<img class="logo-img" src="data:{mt};base64,{b64}" alt="logo institucional">'
+    return f'<div class="logo-mono">{sigla}</div>'
 
 
 def esn(x):
@@ -240,10 +259,14 @@ TEMPLATE = r"""<!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8">
 <title>Informe Ejecutivo · Gestión de Agendas APS</title>
 <style>
-:root{--head:#143a5a;--accent:#2a7fba;--txt:#1f2a37;--mut:#5b6775;--pos:#1b9e77;--neg:#d64550;--warn:#e0a500;--line:#e2e8f0;}
+:root{--head:{{BRAND}};--brand2:{{BRAND2}};--accent:{{BRAND}};--txt:#191919;--mut:#5b6775;--pos:#1b9e77;--neg:#d64550;--warn:#e0a500;--line:#e2e8f0;}
 *{box-sizing:border-box}
-body{font-family:'Segoe UI',-apple-system,Roboto,sans-serif;color:var(--txt);line-height:1.55;margin:0;background:#f4f6f9}
-.page{max-width:900px;margin:0 auto;background:#fff;padding:40px 48px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+body{font-family:system-ui,'Segoe UI',-apple-system,Roboto,sans-serif;color:var(--txt);line-height:1.55;margin:0;background:#f4f6f9}
+.page{max-width:900px;margin:0 auto;background:#fff;padding:40px 48px;box-shadow:0 1px 6px rgba(0,0,0,.08);border-top:5px solid var(--brand2)}
+.masthead{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.masthead .eyebrow{font-size:10.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--head);font-weight:700;margin-bottom:5px}
+.logo-img{height:48px;width:auto;object-fit:contain}
+.logo-mono{height:48px;width:48px;border-radius:9px;background:var(--head);color:#fff;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:700}
 h1{font-size:25px;color:var(--head);margin:0 0 2px}
 h2{font-size:18px;color:var(--head);border-left:5px solid var(--accent);padding-left:10px;margin:34px 0 14px}
 h3{font-size:15px;color:var(--head);margin:0 0 10px}
@@ -275,9 +298,9 @@ dd{margin:3px 0 0;font-size:13px}
 @media print{body{background:#fff}.page{box-shadow:none;max-width:none;padding:0 6mm}h2{break-after:avoid}@page{margin:14mm}}
 </style></head>
 <body><div class="page">
-<div class="tag">INFORME EJECUTIVO · USO INTERNO</div>
+<div class="masthead">{{LOGO}}<div><div class="eyebrow">{{SERVICIO}} · Atención Primaria</div><div class="tag">INFORME EJECUTIVO · USO INTERNO</div></div></div>
 <h1>Gestión de Agendas en Atención Primaria</h1>
-<div class="sub">CESFAM Tongoy + Posta de Salud Rural Guanaqueros · Oferta, demanda e inasistencia · Emitido {{FECHA}}</div>
+<div class="sub">{{ESTABLECIMIENTOS}} · Oferta, demanda e inasistencia · Emitido {{FECHA}}</div>
 
 <div class="exec">
 <h3>Resumen ejecutivo</h3>
@@ -335,12 +358,23 @@ def main():
     ap = argparse.ArgumentParser(description="Genera el informe ejecutivo + glosario (HTML).")
     ap.add_argument("--salidas", default="salidas")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--logo", default=None, help="Ruta a un logo (png/jpg/svg) para la cabecera.")
+    ap.add_argument("--marca-servicio", default=MARCA["servicio"])
+    ap.add_argument("--marca-establecimientos", default=MARCA["establecimientos"])
+    ap.add_argument("--marca-color", default=MARCA["color"])
+    ap.add_argument("--marca-color2", default=MARCA["color2"])
     a = ap.parse_args()
     d = agregados(a.salidas)
     out = a.out or os.path.join(a.salidas, "informe_ejecutivo.html")
+    html = (construir_html(d)
+            .replace("{{BRAND}}", a.marca_color)
+            .replace("{{BRAND2}}", a.marca_color2)
+            .replace("{{SERVICIO}}", a.marca_servicio)
+            .replace("{{ESTABLECIMIENTOS}}", a.marca_establecimientos)
+            .replace("{{LOGO}}", _logo_html(a.logo, MARCA["sigla"])))
     with open(out, "w", encoding="utf-8") as fh:
-        fh.write(construir_html(d))
-    print(f"Informe escrito: {out}")
+        fh.write(html)
+    print(f"Informe escrito: {out}  (marca: {'logo propio' if a.logo else 'placeholder'})")
 
 
 if __name__ == "__main__":

@@ -345,3 +345,28 @@ python3 informe.py --salidas salidas --out salidas/informe_ejecutivo.html
 Genera un HTML imprimible con resumen ejecutivo, cada resultado explicado en lenguaje
 técnico + analogía, glosario estadístico y metodología/límites. Usa solo cifras
 **agregadas** (sin RUN/nombres), por lo que es seguro compartir e imprimir a PDF.
+
+---
+
+## 14. Identidad institucional (marca)
+
+Tanto `dashboard.py` como `informe.py` llevan una cabecera con la identidad del
+establecimiento. Es **configurable por línea de comandos** (sin tocar el código):
+
+```bash
+python3 dashboard.py --salidas salidas \
+  --logo entradas/logo_cesfam.png \
+  --marca-servicio "Servicio de Salud Coquimbo" \
+  --marca-establecimientos "CESFAM Tongoy + PSR Guanaqueros" \
+  --marca-color "#0b4ea2" --marca-color2 "#00857a"
+```
+
+- `--logo`: ruta a un PNG/JPG/SVG; se **incrusta** en el HTML (queda offline). Sin
+  logo se muestra un distintivo genérico (no es un emblema oficial).
+- `--marca-color` / `--marca-color2`: color primario (cabecera, títulos, acentos) y
+  color de acento (franja superior). Reemplázalos por los hex oficiales.
+- `--marca-servicio` / `--marca-establecimientos`: textos de la cabecera.
+
+Los mismos parámetros existen en `informe.py`. Los valores por defecto son una
+identidad APS genérica de la Región de Coquimbo; entrega el logo y los colores
+oficiales para dejarla exacta.

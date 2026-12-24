@@ -14,8 +14,31 @@
 #     python3 dashboard.py --salidas salidas --out salidas/dashboard_gestion.html
 # =====================================================================================
 
-import os, json, argparse, datetime as dt
+import os, json, argparse, base64, mimetypes, datetime as dt
 import pandas as pd
+
+# --- Identidad institucional (configurable por CLI) ---------------------------------
+MARCA = {
+    "servicio": "Servicio de Salud Coquimbo",
+    "establecimientos": "CESFAM Tongoy + Posta Salud Rural Guanaqueros",
+    "color": "#0b4ea2",    # azul institucional (reemplazable por el oficial)
+    "color2": "#00857a",   # verde salud (franja de acento)
+    "sigla": "✚",          # placeholder; se reemplaza por el logo con --logo
+}
+
+
+def _oscurecer(hexc, f=0.72):
+    h = hexc.lstrip("#")
+    r, g, b = (int(h[i:i+2], 16) for i in (0, 2, 4))
+    return "#%02x%02x%02x" % (int(r*f), int(g*f), int(b*f))
+
+
+def _logo_html(path, sigla):
+    if path and os.path.isfile(path):
+        mt = mimetypes.guess_type(path)[0] or "image/png"
+        b64 = base64.b64encode(open(path, "rb").read()).decode()
+        return f'<img class="logo-img" src="data:{mt};base64,{b64}" alt="logo institucional">'
+    return f'<div class="logo-mono">{sigla}</div>'
 
 
 def _num(x, d=0):
@@ -100,14 +123,18 @@ HTML = r"""<!DOCTYPE html>
 <title>Dashboard de Gestión APS — Tongoy / Guanaqueros</title>
 __CHARTJS__
 <style>
-:root{--bg:#f9f9f9;--card:#fff;--head:#143a5a;--accent:#2370cd;--txt:#191919;--mut:#666666;
+:root{--bg:#f9f9f9;--card:#fff;--head:{{BRAND}};--headd:{{BRAND_D}};--brand2:{{BRAND2}};--accent:{{BRAND}};--txt:#191919;--mut:#666666;
 --good:#008a17;--bad:#ec4647;--warn:#f2a600;--slate:#475569;--line:#e7e7e7;--radius:12px;--gap:16px;}
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1380px;margin:0 auto;padding:var(--gap)}
-.head{background:var(--head);color:#fff;padding:18px 22px;border-radius:var(--radius);margin-bottom:var(--gap);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.head{background:linear-gradient(135deg,var(--head),var(--headd));color:#fff;padding:16px 22px;border-radius:var(--radius);margin-bottom:var(--gap);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;border-top:4px solid var(--brand2)}
+.brand{display:flex;align-items:center;gap:14px}
+.logo-img{height:50px;width:auto;background:#fff;border-radius:8px;padding:4px;object-fit:contain}
+.logo-mono{height:50px;width:50px;border-radius:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#fff}
+.head .eyebrow{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:#cfe0ee;font-weight:600;margin-bottom:2px}
 .head h1{font-size:20px;font-weight:700;letter-spacing:-.2px}
-.head .sub{font-size:12px;color:#b9d3e6}
+.head .sub{font-size:12px;color:#c3d7e8;margin-top:1px}
 .filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .filters label{font-size:12px;color:#cfe0ee}
 .filters select{padding:6px 10px;border:1px solid rgba(255,255,255,.25);border-radius:6px;background:rgba(255,255,255,.12);color:#fff;font-size:13px}
@@ -158,10 +185,11 @@ tr:hover td{background:#f7fafc}
 <body>
 <div class="wrap">
   <div class="head">
-    <div>
-      <h1>Dashboard de Gestión de Agendas · APS</h1>
-      <div class="sub">CESFAM Tongoy + Posta Salud Rural Guanaqueros · Oferta, Demanda y Proyección 2027</div>
-    </div>
+    <div class="brand">{{LOGO}}<div>
+      <div class="eyebrow">{{SERVICIO}} · Atención Primaria</div>
+      <h1>Dashboard de Gestión de Agendas</h1>
+      <div class="sub">{{ESTABLECIMIENTOS}} · Oferta, Demanda y Proyección 2027</div>
+    </div></div>
     <div class="filters">
       <label>Centro <select id="fCentro"></select></label>
       <label>Categoría <select id="fCat"></select></label>
@@ -354,6 +382,11 @@ def main():
     ap = argparse.ArgumentParser(description="Genera el dashboard de gestión (HTML autocontenido).")
     ap.add_argument("--salidas", default="salidas", help="Carpeta con las salidas del proyecto.")
     ap.add_argument("--out", default=None, help="Ruta del HTML de salida.")
+    ap.add_argument("--logo", default=None, help="Ruta a un logo (png/jpg/svg) para la cabecera.")
+    ap.add_argument("--marca-servicio", default=MARCA["servicio"], help="Servicio de salud / institución.")
+    ap.add_argument("--marca-establecimientos", default=MARCA["establecimientos"], help="Establecimientos.")
+    ap.add_argument("--marca-color", default=MARCA["color"], help="Color primario institucional (hex).")
+    ap.add_argument("--marca-color2", default=MARCA["color2"], help="Color de acento (hex).")
     args = ap.parse_args()
     datos = cargar_datos(args.salidas)
     out = args.out or os.path.join(args.salidas, "dashboard_gestion.html")
@@ -367,11 +400,18 @@ def main():
     else:
         chart_tag = '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>'
 
-    html = HTML.replace("__CHARTJS__", chart_tag).replace(
-        "__DATA__", json.dumps(datos, ensure_ascii=False))
+    html = (HTML.replace("__CHARTJS__", chart_tag)
+            .replace("{{BRAND}}", args.marca_color)
+            .replace("{{BRAND_D}}", _oscurecer(args.marca_color))
+            .replace("{{BRAND2}}", args.marca_color2)
+            .replace("{{SERVICIO}}", args.marca_servicio)
+            .replace("{{ESTABLECIMIENTOS}}", args.marca_establecimientos)
+            .replace("{{LOGO}}", _logo_html(args.logo, MARCA["sigla"]))
+            .replace("__DATA__", json.dumps(datos, ensure_ascii=False)))
     with open(out, "w", encoding="utf-8") as fh:
         fh.write(html)
-    print(f"Dashboard escrito: {out}  ({len(datos['profesionales'])} profesionales)")
+    marca = "logo propio" if args.logo else "placeholder"
+    print(f"Dashboard escrito: {out}  ({len(datos['profesionales'])} profesionales · marca: {marca})")
 
 
 if __name__ == "__main__":

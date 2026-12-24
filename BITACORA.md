@@ -1,0 +1,79 @@
+# Bitácora del proyecto AagendAPS
+
+Registro de lo construido para analizar las agendas del CESFAM Tongoy y la Posta de
+Salud Rural Guanaqueros. **No contiene datos personales** (solo arquitectura y cifras
+agregadas); por eso sí se versiona en GitHub.
+
+> **Importante:** los entregables con datos (Excel, CSV, HTML del dashboard y de la
+> proyección) **no están en el repositorio**: contienen RUN y nombres (Ley 19.628 /
+> 20.584) y el `.gitignore` los excluye. En GitHub solo vive el **código** que los
+> genera. Para verlos: descárgalos desde el chat de Claude, o genéralos tú corriendo
+> los scripts (ver `README_USO.md`). GitHub tampoco "ejecuta" HTML: solo muestra el
+> código fuente.
+
+---
+
+## Qué se construyó (módulos)
+
+| Orden | Script | Rol | Entregable (se genera en `salidas/`, no en GitHub) |
+|-------|--------|-----|-----------------------------------------------------|
+| 1 | `procesar_agendas.py` | **OFERTA**: consolida "Hora Profesional v/s Pacientes Atendidos" | `consolidado_agendas.xlsx` / `.csv` |
+| 2 | `pipeline_cupos.py` | **DEMANDA**: "Listado de cupos agendados", inasistencia y modelo no-show | `salidas/cupos/*` (métricas, modelo, predicciones) |
+| 3 | `percapita.py` | **POBLACIÓN**: tasas por 1.000 inscritos | (hojas dentro de la fusión) |
+| 4 | `fusionar.py` | **FUSIÓN**: une oferta + demanda por profesional + población | `fusion_oferta_demanda.xlsx` / `.csv` |
+| 5 | `proyeccion_2027.py` | **PROYECCIÓN 2027** de demanda | `proyeccion_demanda_2027.xlsx` + CSV |
+| 6 | `dashboard.py` | **DASHBOARD** de gestión (HTML interactivo offline) | `dashboard_gestion.html` |
+
+El puente entre oferta y demanda es el mapeo `RUN ↔ ID_PROFESIONAL ↔ CENTRO ↔ categoría`.
+
+---
+
+## Hitos (cronología)
+
+1. **Consolidación de la oferta.** Los reportes `.xls` eran en realidad HTML; se parsean
+   por bloque de profesional. Resultado: 158 filas profesional-centro (112 Tongoy + 46
+   Guanaqueros), cuadratura de totales OK, control de calidad completo.
+2. **Mapeo de categorías e ID.** Se incorporó `categoria_profesional` e `ID_PROFESIONAL`
+   (puente con el informe de cupos). Se detectaron 2 agendas de prueba (URGENCIA, PRUEBA).
+3. **Proyecto integrado.** Se adaptó el pipeline de demanda para leer la base `.xlsm`
+   (78.297 citas), corrigiendo fechas. Demanda: 68.740 citas resueltas, **15,46%
+   inasistencia real**. Modelo no-show HistGBM **AUC-ROC ≈ 0,82** (supera a la línea base).
+4. **Población (percápita).** 11.445 inscritos. Tasas de uso por 1.000: mayor intensidad
+   en 65+ y 0-4.
+5. **Fusión.** Tabla única por profesional: 122 profesionales, 116 con oferta y demanda.
+   Reconciliación de centro (`CONSULTORIO TONGOY` = `CESFAM TONGOY`).
+6. **Proyección 2027.** Reasignando el patrón real 2026 al calendario 2027:
+   **80.111 citas** proyectadas, 67.813 atendidas esperadas, 12.298 no-show. Escenario
+   recordatorios (−20% inasistencia): recupera ~2.460 atenciones.
+7. **Dashboard de gestión.** HTML autocontenido (Chart.js incrustado, offline) con KPIs,
+   filtros por centro/categoría, gráficos, tabla por profesional y botón **Anonimizar**.
+
+---
+
+## Cómo reproducir todo (resumen)
+
+Requiere Python y los archivos de entrada en `entradas/`. Detalle en `README_USO.md`.
+
+```bash
+pip install pandas openpyxl beautifulsoup4 numpy scikit-learn joblib pyarrow
+
+# 1) Oferta + Demanda + Población + Fusión
+python3 fusionar.py --ty entradas/TY.xls --gnq entradas/GNQ.xls \
+  --cupos entradas/cupos.xlsm --mapeo entradas/mapeo.csv \
+  --percapita entradas/percapita.xlsx --con-modelado --out-dir salidas
+
+# 2) Proyección 2027
+python3 proyeccion_2027.py --cupos entradas/cupos.xlsm --mapeo entradas/mapeo.csv \
+  --percapita entradas/percapita.xlsx --out-dir salidas
+
+# 3) Dashboard
+python3 dashboard.py --salidas salidas --out salidas/dashboard_gestion.html
+```
+
+Los resultados aparecen en `salidas/`. El dashboard se abre en el navegador.
+
+---
+
+## Privacidad
+Los Excel/CSV/HTML contienen RUN y nombres. No subirlos a GitHub ni compartirlos sin
+anonimizar. El dashboard trae un botón **Anonimizar** para presentar en pantalla.

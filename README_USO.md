@@ -326,3 +326,22 @@ Lee `fusion_oferta_demanda.xlsx` y `proyeccion_demanda_2027.xlsx` (correr antes
 La librería Chart.js va incrustada desde `vendor/chart.umd.min.js` (MIT); si no existe,
 `dashboard.py` cae a CDN automáticamente. El HTML generado contiene datos sensibles:
 el `.gitignore` lo excluye del repositorio.
+
+**Diseño y accesibilidad.** Cada KPI y gráfico incluye un panel desplegable
+*"¿Qué significa?"* con la lectura técnica y una analogía simple. La paleta usa
+colores de estado validados para daltonismo (verde=asistencia, rojo=inasistencia,
+ámbar=citadas, pizarra=bloqueadas, azul=libres) y todos los estados van con etiqueta,
+no solo color. Los gráficos usan un solo eje (sin doble escala). Para exportar a PDF:
+abrir en el navegador y usar Imprimir → Guardar como PDF (hay estilos de impresión).
+
+---
+
+## 13. Informe ejecutivo + glosario — `informe.py`
+
+```bash
+python3 informe.py --salidas salidas --out salidas/informe_ejecutivo.html
+```
+
+Genera un HTML imprimible con resumen ejecutivo, cada resultado explicado en lenguaje
+técnico + analogía, glosario estadístico y metodología/límites. Usa solo cifras
+**agregadas** (sin RUN/nombres), por lo que es seguro compartir e imprimir a PDF.

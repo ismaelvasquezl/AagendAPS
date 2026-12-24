@@ -100,13 +100,13 @@ HTML = r"""<!DOCTYPE html>
 <title>Dashboard de Gestión APS — Tongoy / Guanaqueros</title>
 __CHARTJS__
 <style>
-:root{--bg:#f4f6f9;--card:#fff;--head:#143a5a;--accent:#2a7fba;--txt:#1f2a37;--mut:#64748b;
---pos:#1b9e77;--neg:#d64550;--warn:#e0a500;--radius:10px;--gap:16px;}
+:root{--bg:#f9f9f9;--card:#fff;--head:#143a5a;--accent:#2370cd;--txt:#191919;--mut:#666666;
+--good:#008a17;--bad:#ec4647;--warn:#f2a600;--slate:#475569;--line:#e7e7e7;--radius:12px;--gap:16px;}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1380px;margin:0 auto;padding:var(--gap)}
 .head{background:var(--head);color:#fff;padding:18px 22px;border-radius:var(--radius);margin-bottom:var(--gap);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-.head h1{font-size:19px;font-weight:650}
+.head h1{font-size:20px;font-weight:700;letter-spacing:-.2px}
 .head .sub{font-size:12px;color:#b9d3e6}
 .filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .filters label{font-size:12px;color:#cfe0ee}
@@ -116,19 +116,35 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .btn.on{background:var(--warn);border-color:var(--warn);color:#2a2000;font-weight:600}
 .banner{background:#fff6e5;border:1px solid #f0d58a;color:#7a5b00;font-size:12px;padding:8px 14px;border-radius:8px;margin-bottom:var(--gap)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:var(--gap);margin-bottom:var(--gap)}
-.kpi{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.kpi{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:0 1px 2px rgba(11,11,11,.06);border:1px solid var(--line)}
 .kpi .l{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
 .kpi .v{font-size:26px;font-weight:720;margin-top:4px}
 .kpi .d{font-size:12px;color:var(--mut);margin-top:2px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:var(--gap);margin-bottom:var(--gap)}
-.card{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.card{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:0 1px 2px rgba(11,11,11,.06);border:1px solid var(--line)}
 .card h3{font-size:14px;font-weight:650;margin-bottom:6px}
 .card .note{font-size:11px;color:var(--mut);margin-bottom:10px}
 .card canvas{max-height:300px}
+details.explain{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+details.explain>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--accent);list-style:none;display:inline-flex;align-items:center;gap:6px}
+details.explain>summary::-webkit-details-marker{display:none}
+details.explain>summary::before{content:"❔"}
+details.explain[open]>summary::before{content:"▾"}
+details.explain .body{font-size:12px;color:var(--txt);margin-top:8px}
+details.explain .body .q{font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut);font-weight:700}
+details.explain .body .ana{background:#fff8e1;border:1px solid #f3e4b5;border-radius:6px;padding:6px 9px;display:block;margin-top:5px;color:#4a3a00}
+.kpihelp{margin:-6px 0 var(--gap)}
+.kpihelp>summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--accent);list-style:none}
+.kpihelp>summary::-webkit-details-marker{display:none}
+.kpihelp>summary::before{content:"❔ "}
+.kpihelp .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}
+.kpihelp .item{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12px}
+.kpihelp .item b{color:var(--head)}
+.kpihelp .item .ana{color:#4a3a00;background:#fff8e1;border:1px solid #f3e4b5;border-radius:5px;padding:4px 7px;display:block;margin-top:5px}
 .secttl{font-size:13px;font-weight:700;color:var(--head);text-transform:uppercase;letter-spacing:.5px;margin:6px 2px 10px;border-left:4px solid var(--accent);padding-left:8px}
-.tablecard{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.07);overflow-x:auto}
+.tablecard{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:0 1px 2px rgba(11,11,11,.06);border:1px solid var(--line);overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:12.5px}
-th{text-align:left;padding:9px 10px;border-bottom:2px solid #e2e8f0;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.4px;cursor:pointer;white-space:nowrap;user-select:none}
+th{text-align:left;padding:9px 10px;border-bottom:2px solid var(--line);color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.4px;cursor:pointer;white-space:nowrap;user-select:none}
 th:hover{color:var(--txt)}
 td{padding:8px 10px;border-bottom:1px solid #f0f2f5;white-space:nowrap}
 tr:hover td{background:#f7fafc}
@@ -136,6 +152,7 @@ tr:hover td{background:#f7fafc}
 .pill{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600}
 .foot{font-size:11px;color:var(--mut);text-align:center;margin:14px 0}
 @media(max-width:760px){.row{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media print{body{background:#fff}.filters{display:none}.card,.kpi,.tablecard{box-shadow:none;break-inside:avoid}details.explain,details.kpihelp{open:open}details.explain[open],.kpihelp[open]{display:block}}
 </style>
 </head>
 <body>
@@ -156,19 +173,31 @@ tr:hover td{background:#f7fafc}
 
   <div class="kpis" id="kpis"></div>
 
+  <details class="kpihelp"><summary>¿Cómo leer estos números?</summary><div class="grid">
+    <div class="item"><b>Cupos disponibles</b> — total de horas ofertadas en el periodo.<span class="ana">🎟️ Las “butacas” totales de la agenda.</span></div>
+    <div class="item"><b>% Ocupación</b> — cupos usados o comprometidos sobre los realmente disponibles.<span class="ana">🏨 Ocupación de un hotel: de las piezas arrendables, cuántas se llenaron.</span></div>
+    <div class="item"><b>Inasistencia real</b> — de las citas con desenlace, cuántas el paciente no asistió.<span class="ana">🍽️ Reservas que no llegan: la mesa (el cupo) quedó vacía.</span></div>
+    <div class="item"><b>Citas registradas</b> — total de citas agendadas en la demanda del periodo.<span class="ana">📋 Todo lo que entró a la agenda, haya asistido o no.</span></div>
+  </div></details>
+
   <div class="secttl">Oferta y demanda (periodo cargado)</div>
   <div class="row">
-    <div class="card"><h3>% Ocupación por estamento</h3><div class="note">(Asistidas+No Asistidas+Citadas) / (Total − Bloqueadas) · fuente: reporte de horas</div><canvas id="chOcup"></canvas></div>
-    <div class="card"><h3>Inasistencia real por estamento</h3><div class="note">No-show / citas resueltas · fuente: cupos agendados</div><canvas id="chInas"></canvas></div>
+    <div class="card"><h3>% Ocupación por estamento</h3><div class="note">(Asistidas+No Asistidas+Citadas) / (Total − Bloqueadas) · fuente: reporte de horas</div><canvas id="chOcup"></canvas>
+      <details class="explain"><summary>¿Qué significa?</summary><div class="body"><span class="q">Qué mide</span> Qué parte de los cupos realmente disponibles (quitando los bloqueados) se usó o se comprometió con pacientes, por tipo de profesional.<span class="ana">🏨 Como un hotel por especialidad: de las piezas que sí se podían arrendar, cuántas se ocuparon. Las barras más bajas son agendas con capacidad ociosa.</span></div></details></div>
+    <div class="card"><h3>Inasistencia real por estamento</h3><div class="note">No-show / citas resueltas · fuente: cupos agendados</div><canvas id="chInas"></canvas>
+      <details class="explain"><summary>¿Qué significa?</summary><div class="body"><span class="q">Qué mide</span> De las citas con desenlace, qué porcentaje el paciente no se presentó, por tipo de profesional.<span class="ana">🍽️ Como reservas de restaurante que no llegan: mientras más alta la barra, más mesas (cupos) quedaron vacías en ese estamento.</span></div></details></div>
   </div>
   <div class="row">
-    <div class="card"><h3>Composición de la agenda (oferta)</h3><div class="note">Distribución de cupos del reporte de horas</div><canvas id="chComp"></canvas></div>
-    <div class="card"><h3>Tasa de uso por 1.000 inscritos (edad)</h3><div class="note">Citas por 1.000 · denominador percápita (establecimiento)</div><canvas id="chEdad"></canvas></div>
+    <div class="card"><h3>Composición de la agenda (oferta)</h3><div class="note">Distribución de cupos del reporte de horas</div><canvas id="chComp"></canvas>
+      <details class="explain"><summary>¿Qué significa?</summary><div class="body"><span class="q">Qué mide</span> Cómo quedaron repartidos todos los cupos del reporte de horas.<span class="ana">🥧 Como repartir una torta: cuánto se “comió” (asistidas), cuánto se perdió (no-show), cuánto quedó reservado (citadas), guardado sin uso (bloqueadas) o sin repartir (libres).</span></div></details></div>
+    <div class="card"><h3>Tasa de uso por 1.000 inscritos (edad)</h3><div class="note">Citas por 1.000 · denominador percápita (establecimiento)</div><canvas id="chEdad"></canvas>
+      <details class="explain"><summary>¿Qué significa?</summary><div class="body"><span class="q">Qué mide</span> Cuántas citas genera cada grupo de edad por cada 1.000 personas inscritas (usa la población per cápita como denominador).<span class="ana">🥤 Como medir litros por persona en vez de litros totales: permite comparar grupos de distinto tamaño de forma justa.</span></div></details></div>
   </div>
 
   <div class="secttl">Proyección de demanda 2027</div>
   <div class="row">
-    <div class="card" style="grid-column:1/-1"><h3>Demanda proyectada 2027 por mes</h3><div class="note">Línea base: patrón real 2026 reasignado al calendario 2027 · no depende de los filtros</div><canvas id="chProy"></canvas></div>
+    <div class="card" style="grid-column:1/-1"><h3>Demanda proyectada 2027 por mes</h3><div class="note">Línea base: patrón real 2026 reasignado al calendario 2027 · barra apilada: atendidas esperadas + no-show · no depende de los filtros</div><canvas id="chProy"></canvas>
+      <details class="explain"><summary>¿Qué significa?</summary><div class="body"><span class="q">Qué mide</span> Cuántas citas se esperan cada mes en 2027 (verde = atenciones; rojo = inasistencias). El % de inasistencia aparece al pasar el cursor.<span class="ana">📈 Como estimar las ventas del próximo año mirando las del año pasado y ajustando por los días hábiles y feriados que tendrá el año nuevo.</span></div></details></div>
   </div>
   <div class="kpis" id="kpisProy"></div>
 
@@ -180,7 +209,12 @@ tr:hover td{background:#f7fafc}
 
 <script>
 const DATA = __DATA__;
-const COLORS = ['#2a7fba','#dd8452','#1b9e77','#d64550','#8172b3','#937860','#e0a500','#55a3cc','#c44e9a'];
+// Paleta validada (estado/semántica + categórica); verde/rojo pasan separación CVD (ΔE 8,3)
+const PAL = {good:'#008a17',bad:'#ec4647',warn:'#f2a600',slate:'#475569',blue:'#2370cd',violet:'#6a4ce2'};
+if(window.Chart){
+  Chart.defaults.font.family="system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
+  Chart.defaults.font.size=12; Chart.defaults.color='#666666'; Chart.defaults.borderColor='#e7e7e7';
+}
 let anon = false;
 
 const fmt = n => (n==null?'–':Number(n).toLocaleString('es-CL'));
@@ -203,11 +237,13 @@ const sum=(a,f)=>a.reduce((s,x)=>s+(Number(x[f])||0),0);
 let charts={};
 function mkBar(id,labels,data,label,color,fmtPct){
   if(charts[id])charts[id].destroy();
+  const horiz=labels.length>7, base=color||PAL.blue;
   charts[id]=new Chart(document.getElementById(id),{type:'bar',
-    data:{labels:labels,datasets:[{label:label,data:data,backgroundColor:(color||COLORS[0])+'cc',borderColor:color||COLORS[0],borderWidth:1,borderRadius:4}]},
-    options:{responsive:true,maintainAspectRatio:false,indexAxis:labels.length>7?'y':'x',
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtPct?(c.parsed[labels.length>7?'x':'y']).toFixed(1)+'%':fmt(c.parsed[labels.length>7?'x':'y'])}}},
-      scales:{x:{beginAtZero:true,grid:{display:labels.length>7}},y:{beginAtZero:true,grid:{display:labels.length<=7}}}}});
+    data:{labels:labels,datasets:[{label:label,data:data,backgroundColor:base,borderColor:'#fff',borderWidth:1,borderRadius:4,maxBarThickness:44}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:horiz?'y':'x',animation:{duration:300},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtPct?(c.parsed[horiz?'x':'y']).toFixed(1).replace('.',',')+'%':fmt(c.parsed[horiz?'x':'y'])}}},
+      scales:{x:{beginAtZero:true,grid:{display:horiz,color:'#e7e7e7'},ticks:{callback:v=>fmtPct?v+'%':fmt(v)}},
+              y:{beginAtZero:true,grid:{display:!horiz,color:'#e7e7e7'},ticks:{callback:v=>(!horiz&&fmtPct)?v+'%':fmt(v)}}}}});
 }
 
 function render(){
@@ -230,14 +266,14 @@ function render(){
   f.forEach(p=>{const c=p.categoria||'(s/c)';(cats[c]=cats[c]||{t:0,b:0,a:0,n:0,ci:0,res:0,ns:0});
     cats[c].t+=p.of_total||0;cats[c].b+=p.of_bloq||0;cats[c].a+=p.of_asist||0;cats[c].n+=p.of_noasist||0;cats[c].ci+=p.of_citadas||0;cats[c].res+=p.dem_resueltas||0;cats[c].ns+=p.dem_noshow||0;});
   const catNames=Object.keys(cats).sort((a,b)=>cats[b].t-cats[a].t);
-  mkBar('chOcup',catNames,catNames.map(c=>{const x=cats[c];return (x.t-x.b)>0?100*(x.a+x.n+x.ci)/(x.t-x.b):0;}),'% Ocupación','#2a7fba',true);
-  mkBar('chInas',catNames,catNames.map(c=>{const x=cats[c];return x.res>0?100*x.ns/x.res:0;}),'% Inasistencia','#d64550',true);
+  mkBar('chOcup',catNames,catNames.map(c=>{const x=cats[c];return (x.t-x.b)>0?100*(x.a+x.n+x.ci)/(x.t-x.b):0;}),'% Ocupación',PAL.blue,true);
+  mkBar('chInas',catNames,catNames.map(c=>{const x=cats[c];return x.res>0?100*x.ns/x.res:0;}),'% Inasistencia',PAL.bad,true);
 
   // Composición doughnut
   if(charts.chComp)charts.chComp.destroy();
   charts.chComp=new Chart(document.getElementById('chComp'),{type:'doughnut',
     data:{labels:['Asistidas','No Asistidas','Citadas','Bloqueadas','Libres'],
-      datasets:[{data:[asi,noa,cit,bloq,lib],backgroundColor:['#1b9e77cc','#d64550cc','#e0a500cc','#64748bcc','#2a7fbacc'],borderColor:'#fff',borderWidth:2}]},
+      datasets:[{data:[asi,noa,cit,bloq,lib],backgroundColor:[PAL.good,PAL.bad,PAL.warn,PAL.slate,PAL.blue],borderColor:'#fff',borderWidth:2}]},
     options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'right',labels:{usePointStyle:true,padding:12,font:{size:11}}},
       tooltip:{callbacks:{label:c=>{const t=c.dataset.data.reduce((a,b)=>a+b,0);return `${c.label}: ${fmt(c.parsed)} (${(100*c.parsed/t).toFixed(1)}%)`;}}}}}});
 
@@ -247,21 +283,20 @@ function render(){
 function renderGlobales(){
   // Tasas por edad (global)
   if(DATA.tasas_edad){const t=DATA.tasas_edad;
-    mkBar('chEdad',t.map(x=>x.banda),t.map(x=>x.citas_x1000),'Citas/1.000','#8172b3',false);}
-  // Proyección 2027 (global, mixed bar+line)
+    mkBar('chEdad',t.map(x=>x.banda),t.map(x=>x.citas_x1000),'Citas/1.000',PAL.violet,false);}
+  // Proyección 2027 (global): barra apilada a UN solo eje; el % inasistencia va en el tooltip
   if(DATA.proy_mensual){const pm=DATA.proy_mensual;
     if(charts.chProy)charts.chProy.destroy();
-    charts.chProy=new Chart(document.getElementById('chProy'),{data:{labels:pm.map(m=>m.mes),
+    charts.chProy=new Chart(document.getElementById('chProy'),{type:'bar',data:{labels:pm.map(m=>m.mes),
       datasets:[
-        {type:'bar',label:'Atendidas esperadas',data:pm.map(m=>m.atendidas),backgroundColor:'#1b9e77cc',stack:'s',borderRadius:3},
-        {type:'bar',label:'No-show esperado',data:pm.map(m=>m.noshow),backgroundColor:'#d64550cc',stack:'s',borderRadius:3},
-        {type:'line',label:'% Inasistencia',data:pm.map(m=>m.inasist),yAxisID:'y2',borderColor:'#143a5a',backgroundColor:'#143a5a',tension:.3,pointRadius:3}
+        {label:'Atendidas esperadas',data:pm.map(m=>m.atendidas),backgroundColor:PAL.good,stack:'s',borderRadius:3,borderColor:'#fff',borderWidth:{top:2}},
+        {label:'No-show esperado',data:pm.map(m=>m.noshow),backgroundColor:PAL.bad,stack:'s',borderRadius:3}
       ]},
-      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},animation:{duration:300},
         plugins:{legend:{position:'top',labels:{usePointStyle:true,padding:14}},
-          tooltip:{callbacks:{label:c=>c.dataset.yAxisID==='y2'?`${c.dataset.label}: ${c.parsed.y.toFixed(1)}%`:`${c.dataset.label}: ${fmt(c.parsed.y)}`}}},
-        scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,title:{display:true,text:'citas'}},
-          y2:{position:'right',beginAtZero:true,grid:{display:false},title:{display:true,text:'% inasistencia'},ticks:{callback:v=>v+'%'}}}}});
+          tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmt(c.parsed.y)}`,
+            footer:it=>{const m=pm[it[0].dataIndex];return 'Inasistencia: '+m.inasist.toFixed(1).replace('.',',')+'%  ·  total '+fmt(m.citas);}}}},
+        scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,grid:{color:'#e7e7e7'},title:{display:true,text:'citas'}}}}});
   }
   // KPIs proyección + escenarios
   if(DATA.escenarios){

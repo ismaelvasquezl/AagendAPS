@@ -83,6 +83,19 @@ df.head()
     cells.append(md(r"""
 ## 3 · Preparar variables y definir los 4 modelos
 
+> **¿Qué es un "modelo"?** Una receta que aprende de los datos del pasado (quién asistió y quién no en 2026)
+> para estimar, en una cita nueva, la **probabilidad de que el paciente falte**. No adivina el futuro: detecta patrones.
+>
+> Usamos **cuatro modelos** que razonan de formas muy distintas **a propósito**: si cuatro métodos independientes
+> llegan a la misma conclusión, el resultado *no depende del método* y es más confiable.
+>
+> | Modelo | Qué es (en simple) | Por qué lo usamos |
+> |---|---|---|
+> | **Regresión Logística** | Una "ficha de puntos": a cada dato de la cita le pone un peso, los suma y da un puntaje de riesgo. | Es el más simple y transparente; sirve de **piso mínimo** de comparación. |
+> | **Random Forest** *(Bosque Aleatorio)* | Cientos de "árboles" que votan (¿esperó >10 días?, ¿es dental?…) y se promedia. 🌳 | Capta combinaciones que la regresión simple no ve. |
+> | **Hist. Gradient Boosting** | Árboles **en cadena**: cada uno corrige los errores del anterior. 🎯 | Muy preciso y con probabilidades bien ajustadas. |
+> | **XGBoost** | La versión más famosa del "corregir errores en cadena"; estándar de la industria. 🏆 | Da respaldo externo: si se sostiene con XGBoost, convence a terceros. |
+
 Todos los modelos reciben **exactamente las mismas variables** para que la comparación sea justa.
 """))
     cells.append(code(r"""
@@ -138,6 +151,18 @@ print("Modelos definidos:", list(MODELOS))
 ## 4 · Entrenar y comparar (validación cruzada 5-fold)
 
 Cada predicción se hace sobre citas que el modelo **no vio** al entrenar (desempeño honesto).
+
+> **¿Qué es la validación cruzada?** Partimos los datos en 5 grupos; el modelo se entrena con 4 y se
+> prueba en el 5º que *no vio*, rotando. 📚 Como estudiar con unos ejercicios y rendir con otros: mide si de verdad aprendió.
+>
+> **¿Qué significa cada número de la tabla?** (más abajo se grafican)
+> - **AUC-ROC** (0,5 = azar · 1,0 = perfecto): tomamos al azar una cita que faltó y otra que no; es la probabilidad
+>   de que el modelo le dé **más riesgo a la que faltó**. 0,80 = acierta ese "¿cuál de las dos?" el 80% de las veces. 👮
+> - **AUC-PR** (↑ mejor): los que faltan son minoría (~15%); mide qué tan bien el modelo **encuentra a esa minoría**
+>   sin llenarse de falsas alarmas. 🔍 Como hallar las pocas agujas en el pajar.
+> - **Brier / LogLoss** (↓ mejor): miden si el **% que promete se cumple** en la realidad. 🌦️ Como el pronóstico del
+>   tiempo: si dice "70% de lluvia", que llueva ~7 de cada 10 veces.
+> - **F1**: equilibrio entre no dar falsas alarmas y no dejar pasar al que falta.
 """))
     cells.append(code(r"""
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
@@ -239,19 +264,59 @@ for a,(g,t) in zip(ax,[(gb,"Bloque horario"),(gd,"Día de semana"),(gm,"Mes")]):
 plt.tight_layout(); plt.show()
 """))
 
-    cells.append(md("## 10 · Controles que la gente NO falla (y los que más se fallan)"))
+    cells.append(md(r"""
+## 10 · Por jornada laboral (horarios del establecimiento)
+
+El CESFAM no funciona igual todo el día. Separamos según la jornada real:
+- **Horario normal:** Lun–Jue 08:00–17:00 · Viernes 08:00–16:00
+- **Extensión horaria:** Lun–Jue 17:00–20:00 · Viernes 16:00–20:00
+- **Sábado:** 08:00–14:00
+"""))
     cells.append(code(r"""
-gp=d2.groupby("Prestación")["y"].agg(["mean","count"]); gp=gp[gp["count"]>=150]; gp["asist"]=1-gp["mean"]
-fiel=gp.sort_values("asist",ascending=False).head(10)[::-1]
-falla=gp.sort_values("mean",ascending=False).head(10)[::-1]
-fig,ax=plt.subplots(1,2,figsize=(16,5.5))
+def jornada(dow,h):
+    dow=int(dow); h=float(h)
+    if dow==5: return "Sábado (08-14)"
+    if dow==6: return "Domingo/otro"
+    if dow==4: return "Extensión horaria" if h>=16 else "Horario normal"
+    return "Extensión horaria" if h>=17 else "Horario normal"
+d2["jornada"]=[jornada(a,b) for a,b in zip(d2["dow"],d2["hora_n"])]
+gj=tasa("jornada"); gj=gj[gj["count"]>=100]
+orden=["Horario normal","Extensión horaria","Sábado (08-14)"]
+gj=gj.reindex([j for j in orden if j in gj.index])
+x=np.arange(len(gj)); plt.figure(figsize=(8,4.6))
+plt.bar(x-.2,gj["mean"],.4,color="#ec4647",label="Inasistencia")
+plt.bar(x+.2,gj["asist"],.4,color="#008a17",label="Asistencia")
+plt.xticks(x,gj.index); plt.gca().yaxis.set_major_formatter(PercentFormatter(1,decimals=0))
+plt.title("Inasistencia vs asistencia por JORNADA"); plt.legend(); plt.grid(alpha=.3,axis="y"); plt.show()
+gj.round(3)
+"""))
+
+    cells.append(md(r"""
+## 11 · Controles que la gente NO falla (y los que más se fallan)
+
+> **Ojo con los "cupos de gestión".** Algunos registros marcan ~100% de asistencia pero **no son citas
+> que el paciente pueda faltar**: el *apoyo telefónico* registra el llamado hecho por el equipo (no lo
+> agendado), y la *visita domiciliaria*, *teleconsulta*, *comité GES* o *interconsulta* las realiza el
+> profesional. Los **excluimos** del ranking para no mezclar peras con manzanas. La lista `GESTION_KW`
+> es editable.
+"""))
+    cells.append(code(r"""
+GESTION_KW=["APOYO TELEFONICO","APOYO TELEFÓNICO","TELECONSULTA","HOSPITAL DIGITAL",
+            "VISITA DOMICILIARIA","COMITE","COMITÉ","INTERCONSULTA","RONDA","CAMPAÑA","CAMPANA"]
+def es_gestion(p): return any(k in str(p).upper() for k in GESTION_KW)
+gp=d2.groupby("Prestación")["y"].agg(["mean","count"]); gp=gp[gp["count"]>=120]; gp["asist"]=1-gp["mean"]
+clin=gp[~gp.index.to_series().map(es_gestion)]          # solo controles clínicos presenciales
+fiel=clin.sort_values("asist",ascending=False).head(15)[::-1]
+falla=clin.sort_values("mean",ascending=False).head(15)[::-1]
+fig,ax=plt.subplots(1,2,figsize=(17,6.5))
 for a,(g,v,t,c) in zip(ax,[(fiel,"asist","MÁS asisten (no fallan)","#008a17"),
                             (falla,"mean","MÁS se fallan","#ec4647")]):
-    lab=[str(i)[:42] for i in g.index]; a.barh(range(len(g)),g[v],color=c)
+    lab=[str(i)[:48] for i in g.index]; a.barh(range(len(g)),g[v],color=c)
     a.set_yticks(range(len(g))); a.set_yticklabels(lab,fontsize=8)
-    a.xaxis.set_major_formatter(PercentFormatter(1,decimals=0)); a.set_title("Controles: "+t); a.grid(alpha=.3,axis="x")
+    a.xaxis.set_major_formatter(PercentFormatter(1,decimals=0)); a.set_title("Controles clínicos: "+t); a.grid(alpha=.3,axis="x")
 plt.tight_layout(); plt.show()
-gp.sort_values("asist",ascending=False).round(3)
+print("Excluidos por ser gestión:", sorted(gp[gp.index.to_series().map(es_gestion)].index.tolist()))
+clin.sort_values("asist",ascending=False).round(3)
 """))
 
     cells.append(md(r"""

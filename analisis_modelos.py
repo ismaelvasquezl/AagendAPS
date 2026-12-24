@@ -44,6 +44,35 @@ DIAS = {0: "Lunes", 1: "Martes", 2: "Miércoles", 3: "Jueves", 4: "Viernes", 5: 
 MESES = {1: "Ene", 2: "Feb", 3: "Mar", 4: "Abr", 5: "May", 6: "Jun",
          7: "Jul", 8: "Ago", 9: "Sep", 10: "Oct", 11: "Nov", 12: "Dic"}
 
+# Jornadas laborales del establecimiento (regla institucional):
+#   Lun-Jue: normal 08-17, extensión 17-20 | Viernes: normal 08-16, extensión 16-20
+#   Sábado: 08-14 | Domingo: marginal.
+def clasif_jornada(dow, hora):
+    try:
+        dow = int(dow); hora = float(hora)
+    except (TypeError, ValueError):
+        return "Sin dato"
+    if dow == 5:
+        return "Sábado (08–14)"
+    if dow == 6:
+        return "Domingo/otro"
+    if dow == 4:                       # viernes
+        return "Extensión horaria" if hora >= 16 else "Horario normal"
+    return "Extensión horaria" if hora >= 17 else "Horario normal"   # lun-jue
+
+ORDEN_JORNADA = ["Horario normal", "Extensión horaria", "Sábado (08–14)", "Domingo/otro", "Sin dato"]
+
+# Prestaciones de GESTIÓN / no agendables de forma tradicional: lo registrado no es una
+# cita que el paciente pueda "faltar" (p.ej. apoyo telefónico registra el llamado hecho,
+# la visita domiciliaria la realiza el profesional). LISTA EDITABLE por el equipo.
+GESTION_KW = ["APOYO TELEFONICO", "APOYO TELEFÓNICO", "TELECONSULTA", "HOSPITAL DIGITAL",
+              "VISITA DOMICILIARIA", "COMITE", "COMITÉ", "INTERCONSULTA", "RONDA",
+              "CAMPAÑA", "CAMPANA"]
+
+def es_gestion(prestacion):
+    p = str(prestacion).upper()
+    return any(k in p for k in GESTION_KW)
+
 # Paleta por modelo (consistente en todos los gráficos)
 COL = {"LogReg": "#0b4ea2", "RandomForest": "#00857a",
        "HistGBM": "#f2a600", "XGBoost": "#ec4647"}
@@ -297,18 +326,44 @@ def main():
     gd.to_csv(os.path.join(args.out, "temporal_dia.csv"))
     gm.to_csv(os.path.join(args.out, "temporal_mes.csv"))
 
+    # por JORNADA laboral (normal / extensión horaria / sábado)
+    d2["jornada"] = [clasif_jornada(dw, h) for dw, h in zip(d2["dow"], d2["hora_n"])]
+    gj = tasa_por("jornada")
+    gj = gj.reindex([j for j in ORDEN_JORNADA if j in gj.index])
+    gj = gj[gj["count"] >= 100]          # omitir jornadas marginales (p.ej. domingo, n≈34)
+    fig, ax = plt.subplots(figsize=(7.6, 4.8))
+    x = np.arange(len(gj))
+    b1 = ax.bar(x - .2, gj["mean"], .4, color=BAD, label="Inasistencia")
+    b2 = ax.bar(x + .2, gj["asist"], .4, color=GOOD, label="Asistencia")
+    ax.set_xticks(x); ax.set_xticklabels(gj.index, fontsize=9.5)
+    fmt_pct(ax)
+    ax.set_title("Inasistencia vs asistencia por JORNADA LABORAL", fontweight="bold")
+    ax.legend(loc="center right", fontsize=9)
+    for xi, (m, c) in enumerate(zip(gj["mean"], gj["count"])):
+        ax.text(xi - .2, m, f"{m*100:.0f}%", ha="center", va="bottom", fontsize=8, color=BAD)
+        ax.text(xi, -0.02, f"n={int(c):,}", ha="center", va="top", fontsize=7.5,
+                color="#666", transform=ax.get_xaxis_transform())
+    imgs["t_jornada"] = guardar(fig, os.path.join(IMG, "t_jornada.png"))
+    gj.to_csv(os.path.join(args.out, "temporal_jornada.csv"))
+
     # ============ CONTROLES QUE LA GENTE "NO FALLA" (asistencia por prestación) ============
     gp = d2.groupby("Prestación")["y"].agg(["mean", "count"])
-    gp = gp[gp["count"] >= 150].copy()
+    gp = gp[gp["count"] >= 120].copy()
     gp["asist"] = 1 - gp["mean"]
-    gp_fiel = gp.sort_values("asist", ascending=False)      # más fieles (no fallan)
-    gp_falla = gp.sort_values("mean", ascending=False)      # más fallan
+    gp["tipo"] = ["Gestión / no agendable" if es_gestion(i) else "Clínico presencial" for i in gp.index]
     gp.sort_values("asist", ascending=False).round(4).to_csv(os.path.join(args.out, "controles_fidelidad.csv"))
 
-    def barh_controles(g, valcol, titulo, color, fname, n=10):
+    # Para el ranking que interesa a gestión: SOLO controles clínicos presenciales (se excluyen
+    # los cupos de gestión, donde lo registrado no es una cita que el paciente pueda faltar).
+    gc = gp[gp["tipo"] == "Clínico presencial"].copy()
+    gp_fiel = gc.sort_values("asist", ascending=False)       # más fieles (no fallan)
+    gp_falla = gc.sort_values("mean", ascending=False)       # más fallan
+    gestion_list = sorted(gp[gp["tipo"] == "Gestión / no agendable"].index.tolist())
+
+    def barh_controles(g, valcol, titulo, color, fname, n=18):
         gg = g.head(n)[::-1]
-        fig, ax = plt.subplots(figsize=(8.4, 5.2))
-        labels = [str(i)[:46] + ("…" if len(str(i)) > 46 else "") for i in gg.index]
+        fig, ax = plt.subplots(figsize=(8.8, max(5.2, 0.42 * len(gg) + 1.2)))
+        labels = [str(i)[:52] + ("…" if len(str(i)) > 52 else "") for i in gg.index]
         ax.barh(range(len(gg)), gg[valcol], color=color)
         ax.set_yticks(range(len(gg))); ax.set_yticklabels(labels, fontsize=8.3)
         fmt_pct(ax, "x")
@@ -319,9 +374,9 @@ def main():
         return guardar(fig, os.path.join(IMG, fname))
 
     imgs["ctrl_fiel"] = barh_controles(gp_fiel, "asist",
-        "Controles que la gente MÁS asiste (NO falla)", GOOD, "ctrl_fiel.png")
+        "Controles CLÍNICOS que la gente MÁS asiste (NO falla)", GOOD, "ctrl_fiel.png")
     imgs["ctrl_falla"] = barh_controles(gp_falla, "mean",
-        "Controles con MÁS inasistencia (más se falla)", BAD, "ctrl_falla.png")
+        "Controles CLÍNICOS con MÁS inasistencia (más se falla)", BAD, "ctrl_falla.png")
 
     # resumen numérico para el informe
     resumen = {
@@ -339,6 +394,9 @@ def main():
         "peor_bloque": gb["mean"].idxmax(), "peor_bloque_pct": float(gb["mean"].max()),
         "ctrl_mas_fiel": str(gp_fiel.index[0]), "ctrl_mas_fiel_pct": float(gp_fiel["asist"].iloc[0]),
         "ctrl_mas_falla": str(gp_falla.index[0]), "ctrl_mas_falla_pct": float(gp_falla["mean"].iloc[0]),
+        "gestion_list": gestion_list,
+        "jornada": {j: {"inas": float(gj.loc[j, "mean"]), "asist": float(gj.loc[j, "asist"]),
+                        "n": int(gj.loc[j, "count"])} for j in gj.index},
     }
     with open(os.path.join(args.out, "resumen_modelos.json"), "w") as f:
         json.dump(resumen, f, ensure_ascii=False, indent=2)

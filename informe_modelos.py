@@ -66,6 +66,24 @@ def main():
     corr_min, corr_max = R["acuerdo_corr_min"], R["acuerdo_corr_max"]
     conv = "muy alto" if corr_min >= .9 else ("alto" if corr_min >= .8 else "moderado")
 
+    # --- jornada laboral ---
+    J = R.get("jornada", {})
+    jornada_filas = "".join(
+        f"<tr><td class='mname'>{j}</td><td>{pct(v['inas'])}</td><td>{pct(v['asist'])}</td>"
+        f"<td>{num(v['n'])}</td></tr>" for j, v in J.items())
+    if "Horario normal" in J and "Extensión horaria" in J:
+        jn, je = J["Horario normal"]["inas"], J["Extensión horaria"]["inas"]
+        comp = ("más alta" if je > jn else "más baja")
+        dif = abs(je - jn) * 100
+        jornada_frase = (f"En <b>extensión horaria</b> la inasistencia es {comp} que en horario normal "
+                         f"(<b>{pct(je)}</b> vs <b>{pct(jn)}</b>, diferencia de {dif:.0f} puntos).")
+    else:
+        jornada_frase = "Comparación por jornada disponible en la tabla."
+
+    # --- gestión (controles excluidos del ranking clínico) ---
+    gl = R.get("gestion_list", [])
+    gestion_txt = ", ".join(gl[:8]) + ("…" if len(gl) > 8 else "")
+
     html = f"""<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Informe — Modelos predictivos de inasistencia · APS Tongoy/Guanaqueros</title>
@@ -110,8 +128,17 @@ ul.rec{{margin:10px 0 10px 4px;list-style:none}}
 ul.rec li{{padding:7px 0 7px 26px;position:relative;font-size:13.5px;border-bottom:1px solid #f0f0f0}}
 ul.rec li::before{{content:"▶";position:absolute;left:0;color:var(--c2);font-size:11px;top:9px}}
 footer{{padding:18px 46px;color:var(--mut);font-size:11.5px;border-top:1px solid var(--line);margin-top:26px}}
-@media print{{body{{background:#fff}} .page{{max-width:100%}} h2{{page-break-after:avoid}} .res,.chart{{page-break-inside:avoid}}}}
-@media(max-width:720px){{.kpis,.grid4{{grid-template-columns:1fr 1fr}}.two{{grid-template-columns:1fr}}.body,.hero{{padding-left:22px;padding-right:22px}}}}
+.guia{{background:#fffaf0;border:1px solid #f3e2b8;border-left:4px solid var(--warn);border-radius:10px;padding:14px 16px;margin:16px 0;font-size:13px}}
+h3.sub2{{font-size:15.5px;color:#333;margin:22px 0 4px;font-weight:700}}
+.defs{{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}}
+.def{{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fcfdff}}
+.def h4{{font-size:13.5px;color:var(--c);margin-bottom:5px}}
+.def h4 .es{{font-weight:400;color:var(--mut);font-size:11.5px}}
+.def p{{font-size:12.5px;margin:4px 0}}
+.def .qeu{{font-weight:700;color:var(--c2);text-transform:uppercase;font-size:10.5px;letter-spacing:.3px}}
+.def .ana{{background:#fff8e1;border-radius:7px;padding:6px 8px;color:#5a4b00}}
+@media print{{body{{background:#fff}} .page{{max-width:100%}} h2{{page-break-after:avoid}} .res,.chart,.def{{page-break-inside:avoid}}}}
+@media(max-width:720px){{.kpis,.grid4{{grid-template-columns:1fr 1fr}}.two,.defs{{grid-template-columns:1fr}}.body,.hero{{padding-left:22px;padding-right:22px}}}}
 </style></head><body><div class="page">
 <div class="hero"><span class="sigla">{MARCA['sigla']}</span>
 <div class="eyebrow">{MARCA['servicio']} · Informe técnico</div>
@@ -126,6 +153,13 @@ Para que la respuesta sea <b>confiable</b> —y no dependa de un solo método—
 misma conclusión. Cuando modelos diferentes coinciden, la evidencia es mucho más sólida para
 tomar decisiones.</p>
 
+<div class="guia"><b>📖 Cómo leer este informe (pensado para equipo sin formación en estadística).</b>
+No necesitas saber matemáticas ni programación. Cada sección trae: <b>qué estamos mirando</b>, una
+<b>analogía cotidiana</b>, <b>nuestro resultado</b> y <b>qué hacer con él</b>. Cada vez que aparece
+una palabra técnica (un modelo o una métrica), justo al lado explicamos <b>qué es y por qué la
+usamos</b>, con un ejemplo. La meta: que cualquier persona del equipo —de box, de SOME o de
+jefatura— pueda entender y explicar estos resultados.</div>
+
 <div class="kpis">
   <div class="kpi"><div class="v">{num(R['n'])}</div><div class="l">Citas analizadas (con desenlace)</div></div>
   <div class="kpi"><div class="v">{pct(R['inas_media'])}</div><div class="l">Inasistencia real promedio</div></div>
@@ -138,12 +172,71 @@ tomar decisiones.</p>
 día, mes, edad, tipo de prestación, historial del paciente, etc.) y estima la probabilidad de
 que el paciente <b>no asista</b>. Los evaluamos con validación cruzada (5 particiones): el modelo
 predice sobre citas que <b>no vio</b> al entrenar, para medir su desempeño honesto.</p>
+
+<h3 class="sub2">Primero: ¿qué es un "modelo" y qué es cada uno de los cuatro?</h3>
+<p class="lead" style="margin-top:4px">Un <b>modelo predictivo</b> es una receta que aprende de los
+datos del pasado para estimar algo del futuro. Aquí aprende de las citas de 2026 (quién asistió y
+quién no) para estimar, en una cita nueva, la <b>probabilidad de que el paciente falte</b>. No
+adivina el futuro: detecta patrones. Usamos <b>cuatro</b> modelos que razonan de formas muy
+distintas, a propósito: si cuatro métodos independientes coinciden, el resultado <b>no depende del
+método</b> y es más creíble.</p>
+<div class="defs">
+  <div class="def"><h4>1 · Regresión Logística</h4>
+    <p><span class="qeu">Qué es:</span> el modelo más simple y transparente. A cada dato de la cita
+    (días de espera, tipo de hora, edad…) le pone un peso, los suma y obtiene un "puntaje de riesgo".</p>
+    <p class="ana">🧮 Como una ficha de puntos: cada factor suma o resta puntos y el total indica el riesgo.</p>
+    <p><span class="qeu">Por qué lo usamos:</span> es fácil de explicar y sirve de <b>piso mínimo</b>:
+    si un modelo complejo no le gana, no vale la pena complicarse.</p></div>
+  <div class="def"><h4>2 · Random Forest <span class="es">(Bosque Aleatorio)</span></h4>
+    <p><span class="qeu">Qué es:</span> cientos de "árboles de decisión" que votan. Cada árbol hace
+    preguntas tipo "¿esperó más de 10 días?, ¿es control dental?" y decide; luego se promedian todos.</p>
+    <p class="ana">🌳 Como pedir opinión a un panel grande y diverso: el promedio acierta más que una sola persona.</p>
+    <p><span class="qeu">Por qué lo usamos:</span> capta combinaciones de factores que la regresión
+    simple no ve, sin casarse con un solo patrón.</p></div>
+  <div class="def"><h4>3 · Hist. Gradient Boosting</h4>
+    <p><span class="qeu">Qué es:</span> un equipo de árboles <b>en cadena</b>: cada nuevo árbol se
+    dedica a corregir los errores del anterior, afinando poco a poco.</p>
+    <p class="ana">🎯 Como un alumno que repasa justo lo que falló en la prueba anterior hasta dominarlo.</p>
+    <p><span class="qeu">Por qué lo usamos:</span> suele ser muy preciso y rápido, y entrega
+    probabilidades bien ajustadas a la realidad.</p></div>
+  <div class="def"><h4>4 · XGBoost</h4>
+    <p><span class="qeu">Qué es:</span> la versión más conocida de esa idea de "corregir errores en
+    cadena". Es un estándar de la industria y de las competencias de datos por su precisión.</p>
+    <p class="ana">🏆 Como la marca de referencia que todos reconocen: si el resultado se sostiene también con XGBoost, convence a terceros.</p>
+    <p><span class="qeu">Por qué lo usamos:</span> al ser un estándar reconocido, da respaldo externo
+    a nuestras conclusiones.</p></div>
+</div>
+
+<h3 class="sub2">Resultados de los cuatro modelos</h3>
 <table class="met"><tr><th>Modelo</th><th>AUC-ROC</th><th>AUC-PR</th><th>F1</th><th>Brier ↓</th><th>LogLoss ↓</th></tr>
 {filas}</table>
-<p class="note"><b>Cómo leer la tabla.</b> <b>AUC-ROC</b>: 0,5 es azar y 1,0 es perfecto; mide si el
-modelo ordena bien (pone delante a quienes faltan). <b>AUC-PR</b>: útil porque los inasistentes
-son minoría (~15%). <b>Brier</b> y <b>LogLoss</b> (↓ mejor): qué tan ajustadas a la realidad son
-las probabilidades. ★ = mejor desempeño.</p>
+
+<h3 class="sub2">¿Qué significa cada número? (explicado paso a paso)</h3>
+<div class="defs">
+  <div class="def"><h4>AUC-ROC <span class="es">(0,5 = azar · 1,0 = perfecto)</span></h4>
+    <p><span class="qeu">Paso a paso:</span> tomamos al azar una cita que SÍ terminó en falta y otra
+    que NO. El AUC-ROC es la probabilidad de que el modelo le dé <b>más riesgo a la que faltó</b>.
+    0,80 significa que acierta ese "¿cuál de las dos?" el 80% de las veces.</p>
+    <p class="ana">👮 Como un portero con buen ojo: no adivina, pero casi siempre señala bien a quién conviene vigilar.</p></div>
+  <div class="def"><h4>AUC-PR <span class="es">(↑ mejor)</span></h4>
+    <p><span class="qeu">Paso a paso:</span> los que faltan son minoría (~15 de cada 100). El AUC-PR
+    mide qué tan bien el modelo <b>encuentra a esa minoría</b> sin llenarse de falsas alarmas. Se
+    compara contra el azar (0,15): mientras más por encima, mejor.</p>
+    <p class="ana">🔍 Como buscar las pocas agujas en el pajar: premia encontrar varias sin sacar mucho heno de más.</p></div>
+  <div class="def"><h4>Brier y LogLoss <span class="es">(↓ más bajo = mejor)</span></h4>
+    <p><span class="qeu">Paso a paso:</span> miden si el <b>porcentaje que el modelo promete se cumple</b>.
+    Si dice "30% de riesgo" a un grupo, ¿de verdad faltó cerca del 30%? Más bajo = probabilidades más
+    honestas y confiables.</p>
+    <p class="ana">🌦️ Como el pronóstico del tiempo: si dice "70% de lluvia", que llueva ~7 de cada 10 veces que lo dijo.</p></div>
+  <div class="def"><h4>F1 y Validación cruzada</h4>
+    <p><span class="qeu">F1:</span> equilibrio entre "no dar falsas alarmas" y "no dejar pasar al que
+    falta", usando un corte fijo. <span class="qeu">Validación cruzada (5 particiones):</span>
+    partimos los datos en 5; el modelo se entrena con 4 partes y se prueba en la 5ª que <b>no vio</b>,
+    rotando. Así el puntaje es honesto y no "de memoria".</p>
+    <p class="ana">📚 Como estudiar con unos ejercicios y rendir la prueba con otros distintos: mide si de verdad aprendió.</p></div>
+</div>
+<p class="note">La columna ★ marca el mejor desempeño. Fíjate que los cuatro superan claramente al
+azar (AUC-ROC 0,5): todos encuentran señal real en los datos.</p>
 
 <div class="two">{img(I['roc'],'ROC')}{img(I['pr'],'PR')}</div>
 {img(I['calib'],'Calibración')}
@@ -190,6 +283,19 @@ Esto permite reorganizar la agenda donde más se pierde capacidad.</p>
 {img(I['t_bloque'],'Bloque horario')}
 <div class="two">{img(I['t_dia'],'Día')}{img(I['t_mes'],'Mes')}</div>
 
+<h3 class="sub2">Por jornada laboral (según los horarios del establecimiento)</h3>
+<p class="lead" style="margin-top:4px">El CESFAM no funciona igual todo el día. Separamos las citas
+según la jornada real de atención, para ver si la gente falta distinto en cada una:</p>
+<ul class="rec" style="margin-top:2px">
+<li><b>Horario normal:</b> Lun–Jue 08:00–17:00 y Viernes 08:00–16:00.</li>
+<li><b>Extensión horaria:</b> Lun–Jue 17:00–20:00 y Viernes 16:00–20:00.</li>
+<li><b>Sábado:</b> 08:00–14:00.</li></ul>
+{img(I['t_jornada'],'Jornada')}
+<table class="met"><tr><th>Jornada</th><th>Inasistencia</th><th>Asistencia</th><th>Nº citas</th></tr>
+{jornada_filas}</table>
+<p class="note"><b>Lectura:</b> {jornada_frase} Esto importa para decidir dónde conviene reforzar
+recordatorios o aplicar sobrecupo.</p>
+
 {card("Patrón temporal",
   "En qué bloques horarios, días de la semana y meses la gente falta más (y asiste más).",
   "Como un restaurante que sabe que los lunes a mediodía se llena y los sábados en la tarde se "
@@ -202,16 +308,27 @@ Esto permite reorganizar la agenda donde más se pierde capacidad.</p>
   "En los tramos de alta asistencia, agendar lo que no se puede perder.")}
 
 <h2><span class="n">5</span>Controles que la gente NO falla (y los que sí)</h2>
-<p class="lead">Tu pregunta directa: <b>¿a qué controles la gente sí llega?</b> A la izquierda, las
-prestaciones con mayor asistencia (las más ‘fieles’). A la derecha, las de mayor inasistencia.</p>
+<p class="lead">Tu pregunta directa: <b>¿a qué controles la gente sí llega?</b> Mostramos ahora
+<b>más prestaciones</b> (hasta 18) para que se vean los controles clínicos reales, no solo los
+primeros. A la izquierda, mayor asistencia (las más ‘fieles’); a la derecha, mayor inasistencia.</p>
+
+<div class="callout"><b>Importante — cupos de gestión excluidos.</b> Algunos registros tienen ~100%
+de "asistencia" pero <b>no son citas que el paciente pueda faltar</b>: el <b>apoyo telefónico</b>
+registra el llamado que hizo el equipo (no lo que se agendó), y la <b>visita domiciliaria</b>,
+<b>teleconsulta</b>, <b>comité GES</b> o <b>interconsulta</b> los realiza el profesional. Por eso los
+sacamos de este ranking, para no mezclar peras con manzanas. Se excluyeron: <i>{gestion_txt}</i>.
+<br><span style="font-size:11.5px;color:#555">Esta lista es editable por el equipo si falta o sobra alguna.</span></div>
+
 <div class="two">{img(I['ctrl_fiel'],'Más fieles')}{img(I['ctrl_falla'],'Más se falla')}</div>
 
-{card("Fidelidad por tipo de control",
-  "Qué porcentaje de pacientes asiste según el tipo de prestación/control.",
-  "Como saber qué citas ‘se respetan’ más: a algunas la gente nunca falla (las valora o las "
+{card("Fidelidad por tipo de control (solo controles clínicos presenciales)",
+  "Qué porcentaje de pacientes asiste según el tipo de prestación/control que SÍ requiere que la "
+  "persona venga al box.",
+  "Como saber qué citas ‘se respetan’ más: a algunas la gente casi no falla (las valora o las "
   "necesita sí o sí) y a otras falta seguido. No todas las horas valen lo mismo en riesgo.",
-  f"La gente MÁS asiste a <b>{R['ctrl_mas_fiel']}</b> (<b>{pct(R['ctrl_mas_fiel_pct'],0)}</b> asiste). "
-  f"La que MÁS se falla es <b>{R['ctrl_mas_falla']}</b> (<b>{pct(R['ctrl_mas_falla_pct'],0)}</b> falta).",
+  f"Entre los controles clínicos, la gente MÁS asiste a <b>{R['ctrl_mas_fiel']}</b> "
+  f"(<b>{pct(R['ctrl_mas_fiel_pct'],0)}</b> asiste). La que MÁS se falla es <b>{R['ctrl_mas_falla']}</b> "
+  f"(<b>{pct(R['ctrl_mas_falla_pct'],0)}</b> falta).",
   "En los controles de alta fidelidad, agendar con confianza. En los de baja, aplicar "
   "sobrecupo, confirmación previa o lista de rescate para no perder la hora profesional.")}
 

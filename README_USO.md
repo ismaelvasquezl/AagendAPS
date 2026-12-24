@@ -300,3 +300,29 @@ Parámetros clave:
 
 > Es una proyección de citas **agendadas**, no de demanda insatisfecha / lista de espera.
 > La población per cápita es a nivel establecimiento (incluye el sector Guanaqueros).
+
+---
+
+## 12. Dashboard de gestión — `dashboard.py`
+
+Genera un **HTML autocontenido** (Chart.js incrustado, 100% offline) que se abre en el
+navegador, sin servidor ni dependencias.
+
+```bash
+python3 dashboard.py --salidas salidas --out salidas/dashboard_gestion.html
+```
+
+Lee `fusion_oferta_demanda.xlsx` y `proyeccion_demanda_2027.xlsx` (correr antes
+`fusionar.py` y `proyeccion_2027.py`). Incluye:
+- **KPIs**: profesionales, cupos disponibles, % ocupación, inasistencia real, citas.
+- **Filtros**: centro y categoría (actualizan KPIs, gráficos de estamento y tabla).
+- **Gráficos**: % ocupación e inasistencia por estamento, composición de la agenda,
+  tasa de uso por 1.000 inscritos por edad, y proyección 2027 por mes (atendidas +
+  no-show + % inasistencia).
+- **Tabla por profesional** ordenable (oferta + demanda).
+- **Botón "Anonimizar"**: oculta RUN y nombre para presentar en pantalla o compartir
+  sin exponer datos personales (Ley 19.628 / 20.584).
+
+La librería Chart.js va incrustada desde `vendor/chart.umd.min.js` (MIT); si no existe,
+`dashboard.py` cae a CDN automáticamente. El HTML generado contiene datos sensibles:
+el `.gitignore` lo excluye del repositorio.

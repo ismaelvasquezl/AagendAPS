@@ -3,10 +3,16 @@
 entradas/
 salidas/
 *.xls
+*.xlsm
 *.xlsx
 *.csv
+*.html
+*.joblib
+*.parquet
 # Excepción: plantillas sin datos reales (si alguna vez se agrega una)
 !*_PLANTILLA_vacia.csv
+# Excepción: librería de terceros necesaria para el dashboard (MIT, sin datos)
+!vendor/*.js
 
 # ===== Python =====
 __pycache__/

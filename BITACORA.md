@@ -47,6 +47,30 @@ El puente entre oferta y demanda es el mapeo `RUN ↔ ID_PROFESIONAL ↔ CENTRO 
    recordatorios (−20% inasistencia): recupera ~2.460 atenciones.
 7. **Dashboard de gestión.** HTML autocontenido (Chart.js incrustado, offline) con KPIs,
    filtros por centro/categoría, gráficos, tabla por profesional y botón **Anonimizar**.
+8. **Comparación de 4 modelos predictivos.** Sobre `base_limpia.parquet` (68.740 citas
+   modelables) se entrenan y comparan **Regresión Logística, Random Forest, HistGradientBoosting
+   y XGBoost** (validación cruzada 5-fold). AUC-ROC 0,78–0,83 (XGBoost mejor: 0,827; HistGBM 0,824
+   ≈ al 0,82 del pipeline original → consistente). **Acuerdo entre modelos 0,80–0,98**: el patrón
+   de inasistencia es real y estable, no artefacto de un método. Entregables: `informe_modelos.html`
+   y `Modelos_Inasistencia_APS_Colab.ipynb` (notebook reproducible con datos anonimizados incluidos).
+9. **Jornadas laborales.** Clasificación por jornada institucional — Horario normal (Lun-Jue
+   08-17, Vie 08-16), Extensión horaria (Lun-Jue 17-20, Vie 16-20) y Sábado (08-14). Inasistencia:
+   **normal 14,8% · extensión 20,8% · sábado 24,6%** (extensión y sábado concentran más ausencias).
+10. **Controles vs cupos de gestión.** El ranking de fidelidad por prestación ahora muestra hasta 18
+    y **excluye los cupos de gestión** (apoyo telefónico, teleconsulta, visita domiciliaria, comité
+    GES, interconsulta, ronda, campaña): ahí el registro ≠ agendamiento, por lo que su ~100% no es
+    comparable. Lista `GESTION_KW` editable en `analisis_modelos.py`.
+11. **Redacción para público no técnico.** Por requerimiento del establecimiento (conocimiento nulo
+    en bioestadística), todos los informes, el dashboard y el Colab explican **qué es cada modelo y
+    por qué se usa**, y **cada métrica paso a paso** (AUC-ROC, AUC-PR, Brier, LogLoss, validación
+    cruzada) con analogías cotidianas.
+
+### Módulos agregados en esta actualización
+| Script | Rol | Entregable (en `salidas/`, no en GitHub) |
+|--------|-----|-------------------------------------------|
+| `analisis_modelos.py` | Entrena/compara 4 modelos + análisis temporal, jornada y controles; gráficos PNG | `salidas/modelos/*` |
+| `informe_modelos.py` | Informe HTML pedagógico de la comparación de modelos | `informe_modelos.html` |
+| `gen_colab.py` | Genera notebook de Colab con datos anonimizados incluidos | `Modelos_Inasistencia_APS_Colab.ipynb` |
 
 ---
 
@@ -55,7 +79,7 @@ El puente entre oferta y demanda es el mapeo `RUN ↔ ID_PROFESIONAL ↔ CENTRO 
 Requiere Python y los archivos de entrada en `entradas/`. Detalle en `README_USO.md`.
 
 ```bash
-pip install pandas openpyxl beautifulsoup4 numpy scikit-learn joblib pyarrow
+pip install pandas openpyxl beautifulsoup4 numpy scikit-learn joblib pyarrow matplotlib xgboost
 
 # 1) Oferta + Demanda + Población + Fusión
 python3 fusionar.py --ty entradas/TY.xls --gnq entradas/GNQ.xls \
@@ -66,8 +90,15 @@ python3 fusionar.py --ty entradas/TY.xls --gnq entradas/GNQ.xls \
 python3 proyeccion_2027.py --cupos entradas/cupos.xlsm --mapeo entradas/mapeo.csv \
   --percapita entradas/percapita.xlsx --out-dir salidas
 
-# 3) Dashboard
+# 3) Dashboard + informe ejecutivo
 python3 dashboard.py --salidas salidas --out salidas/dashboard_gestion.html
+python3 informe.py --salidas salidas --out salidas/informe_ejecutivo.html
+
+# 4) Comparación de 4 modelos + informe + notebook de Colab
+python3 analisis_modelos.py --base salidas/cupos/base_limpia.parquet --out salidas/modelos
+python3 informe_modelos.py --dir salidas/modelos --out salidas/informe_modelos.html
+python3 gen_colab.py --base salidas/cupos/base_limpia.parquet \
+  --out salidas/Modelos_Inasistencia_APS_Colab.ipynb
 ```
 
 Los resultados aparecen en `salidas/`. El dashboard se abre en el navegador.

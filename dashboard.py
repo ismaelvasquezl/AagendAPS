@@ -206,6 +206,8 @@ tr:hover td{background:#f7fafc}
     <div class="item"><b>% Ocupación</b> — cupos usados o comprometidos sobre los realmente disponibles.<span class="ana">🏨 Ocupación de un hotel: de las piezas arrendables, cuántas se llenaron.</span></div>
     <div class="item"><b>Inasistencia real</b> — de las citas con desenlace, cuántas el paciente no asistió.<span class="ana">🍽️ Reservas que no llegan: la mesa (el cupo) quedó vacía.</span></div>
     <div class="item"><b>Citas registradas</b> — total de citas agendadas en la demanda del periodo.<span class="ana">📋 Todo lo que entró a la agenda, haya asistido o no.</span></div>
+    <div class="item"><b>Espera P50 (mediana)</b> — días entre que se agenda la cita y el día de atención. "P50" o "mediana" es el valor del medio: la mitad esperó menos y la mitad más.<span class="ana">📅 Si ordenas a todos por días de espera y miras al que queda justo en el medio de la fila, esa es la mediana. Más robusta que el promedio porque no la distorsionan unos pocos casos extremos.</span></div>
+    <div class="item"><b>Por 1.000 inscritos</b> — en vez de cifras totales, se divide por la población para comparar grupos de distinto tamaño de forma justa.<span class="ana">🥤 Como litros por persona en vez de litros totales.</span></div>
   </div></details>
 
   <div class="secttl">Oferta y demanda (periodo cargado)</div>

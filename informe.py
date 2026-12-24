@@ -166,8 +166,9 @@ def construir_html(d: dict) -> str:
             "Priorizar recordatorios y reconfirmación en los estamentos de mayor inasistencia."),
         tarjeta_resultado(
             "Modelo predictivo de inasistencia",
-            "Un modelo que estima, para cada cita, la probabilidad de que el paciente no "
-            "asista, aprendiendo de patrones pasados.",
+            "Un <b>modelo predictivo</b> es una receta que aprende de los datos del pasado (quién "
+            "asistió y quién no) para estimar, en cada cita nueva, la probabilidad de que el paciente "
+            "no asista. No hay que saber matemáticas para usarlo: entrega un % de riesgo por cita.",
             "Como el <b>pronóstico del tiempo</b>: no asegura que lloverá, pero dice "
             "\"80% de probabilidad\", y uno decide si llevar paraguas (reconfirmar el cupo).",
             f"Capacidad de distinguir quién faltará: <b>AUC {str(d.get('auc_kfold','–')).split('±')[0]}</b> "

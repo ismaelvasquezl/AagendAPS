@@ -22,14 +22,13 @@ def b64(nombre):
 
 
 def build():
-    img_zonas = b64("overview_anotada.png")
-    img_kpis = b64("kpis.png")
-    img_panel = b64("panel.png")
-    img_chart = b64("chart.png")
     html = TPL
-    for k, v in {"__ZONAS__": img_zonas, "__KPIS__": img_kpis, "__PANEL__": img_panel,
-                 "__CHART__": img_chart, "__HOY__": HOY}.items():
-        html = html.replace(k, v)
+    imgs = {"__ZONAS__": "overview_anotada.png", "__KPIS__": "kpis.png", "__PANEL__": "panel.png",
+            "__CHART__": "chart.png", "__TABS__": "tabs.png", "__OCARDS__": "oferta_cards.png",
+            "__OCATAL__": "oferta_catalogo.png"}
+    for k, fn in imgs.items():
+        html = html.replace(k, b64(fn))
+    html = html.replace("__HOY__", HOY)
     path = os.path.join(OUT, "guia_uso_planificador.html")
     with open(path, "w", encoding="utf-8") as f:
         f.write(html)
@@ -109,6 +108,7 @@ padding:1px 7px;font-size:13px;font-family:ui-monospace,monospace}
   <li><a href="#s4">El gráfico: cómo leerlo</a></li>
   <li><a href="#s5">Los controles, uno por uno</a></li>
   <li><a href="#s6">Cómo descargar el Excel de cupos</a></li>
+  <li><a href="#soferta">La segunda pestaña: Guía de oferta (qué prestaciones ofertar)</a></li>
   <li><a href="#s7">Diccionario de palabras (glosario)</a></li>
   <li><a href="#s8">Ejemplo completo, guiado</a></li>
   <li><a href="#s9">Preguntas frecuentes</a></li>
@@ -232,7 +232,39 @@ Si las columnas se ven juntas, en Excel ve a "Datos → Texto en columnas → se
 <div class="box ex"><b class="lab">📌 Qué columnas trae</b> Semana · Estamento · Prestación · Citas 2026 ·
 Demanda 2027 · Cupos a abrir · Atenciones esperadas.</div>
 
-<h2 id="s7"><span class="n">8</span>Diccionario de palabras (glosario)</h2>
+<h2 id="soferta"><span class="n">8</span>La segunda pestaña: "Guía de oferta" (qué prestaciones ofertar)</h2>
+<p class="lead">Arriba hay <b>dos pestañas</b>. Hasta aquí usamos "Cupos por semana" (cuántos cupos abrir).
+La pestaña <b>"Guía de oferta"</b> responde otra pregunta: <b>qué prestaciones conviene ofrecer</b> en cada profesional.</p>
+<div class="shot"><img src="__TABS__" alt="Las dos pestañas"><div class="cap">Haz clic en la pestaña para cambiar de vista.</div></div>
+<div class="step"><div class="b">1</div><div class="t">Haz clic en <b>"Guía de oferta (qué prestaciones ofertar)"</b>.</div></div>
+<div class="step"><div class="b">2</div><div class="t">Arriba, en <b>Estamento</b>, elige un profesional (por ejemplo, MEDICO).</div></div>
+
+<h3>Los 4 resúmenes de arriba</h3>
+<div class="shot"><img src="__OCARDS__" alt="resúmenes de la guía de oferta"><div class="cap">Un vistazo al profesional elegido.</div></div>
+<ul><li><b>Citas 2026</b>: cuánto trabajó ese profesional el año pasado.</li>
+<li><b>Prestaciones distintas</b>: cuántos tipos de atención hace.</li>
+<li><b>Tramo etario principal</b>: la edad que más atiende.</li>
+<li><b>Jornada principal</b>: si trabaja sobre todo en horario normal, extensión o sábado.</li></ul>
+
+<h3>El catálogo de prestaciones</h3>
+<p>La tabla ordena las prestaciones de ese profesional, de la que más hace a la que menos. Así se ve, de un vistazo, qué asegurar y qué es ocasional.</p>
+<div class="shot"><img src="__OCATAL__" alt="catálogo de prestaciones"><div class="cap">Ejemplo: catálogo del estamento MEDICO.</div></div>
+<table><thead><tr><th>Columna</th><th>Qué significa, en simple</th></tr></thead><tbody>
+<tr><td class="k">Cupos 2026</td><td>Cuántas veces se hizo esa prestación el año pasado.</td></tr>
+<tr><td class="k">% estam.</td><td>Qué parte del trabajo del profesional representa esa prestación.</td></tr>
+<tr><td class="k">Clase A / B / C</td><td><b>A</b> = oferta base (lo principal, hay que asegurarlo) · <b>B</b> = frecuente · <b>C</b> = ocasional.</td></tr>
+<tr><td class="k">Grupo etario principal</td><td>La edad que más usa esa prestación. En <span style="color:#008a17;font-weight:700">verde</span> cuando es un grupo prioritario del modelo MAIS (niños 0-4 y adultos mayores 65+).</td></tr>
+<tr><td class="k">Jornada principal</td><td>Si esa prestación se hace sobre todo en horario normal, extensión o sábado.</td></tr>
+<tr><td class="k">Inasistencia</td><td>Cuánta gente falta a esa prestación.</td></tr>
+<tr><td class="k">Recomendación</td><td>Una sugerencia automática: "oferta base", "reforzar recordatorios" (si falta mucha gente), "prioridad MAIS", "revisar jornada".</td></tr>
+</tbody></table>
+<div class="box tip"><b class="lab">💡 Intensidad por 1.000 inscritos (per cápita)</b> Abajo aparece un recuadro con la "intensidad de uso".
+Significa cuánto usa cada grupo de edad su atención, <b>ajustado por cuántas personas de esa edad hay inscritas</b>. Sirve para comparar de forma justa: no es lo mismo 100 citas en un grupo grande que en uno pequeño.</div>
+<div class="box ex"><b class="lab">📌 Cómo leerlo</b> Si una prestación es <b>Clase A</b>, con grupo <b>65+</b> y recomendación "prioridad MAIS", significa: <b>ofrécela sí o sí</b>, está dirigida a adultos mayores y es prioritaria para el establecimiento.</div>
+<div class="step"><div class="b">3</div><div class="t">Para llevar el detalle a Excel, usa el botón <b>"Exportar catálogo (CSV)"</b> del panel izquierdo.</div></div>
+<div class="box tip"><b class="lab">💡 Truco</b> Con <b>"Todos los estamentos"</b> ves un resumen de los 15 profesionales; elige uno para ver su catálogo completo.</div>
+
+<h2 id="s7"><span class="n">9</span>Diccionario de palabras (glosario)</h2>
 <table><thead><tr><th>Palabra</th><th>Qué significa, en simple</th><th>Ejemplo</th></tr></thead><tbody>
 <tr><td class="k">Cupo</td><td>Un espacio de hora para atender a una persona.</td><td>"Abrir 20 cupos de kinesiología el lunes".</td></tr>
 <tr><td class="k">Demanda</td><td>Cuánta gente necesita atención.</td><td>Si piden 100 horas, la demanda es 100.</td></tr>
@@ -245,7 +277,7 @@ Demanda 2027 · Cupos a abrir · Atenciones esperadas.</div>
 <tr><td class="k">Proyección</td><td>Una estimación de lo que podría pasar, basada en lo que ya pasó.</td><td>"Si se repite el 2026, en marzo habrá más demanda".</td></tr>
 </tbody></table>
 
-<h2 id="s8"><span class="n">9</span>Ejemplo completo, guiado</h2>
+<h2 id="s8"><span class="n">10</span>Ejemplo completo, guiado</h2>
 <p><b>Objetivo:</b> "Quiero planificar <b>Kinesiología</b>, esperando un <b>10% más</b> de pacientes, y además
 vamos a mandar recordatorios."</p>
 <div class="step"><div class="b">1</div><div class="t">En <b>Estamento</b>, elige <b>KINESIOLOGO</b>.</div></div>
@@ -258,7 +290,7 @@ vamos a mandar recordatorios."</p>
 <div class="box tip"><b class="lab">💡 Consejo</b> Prueba combinaciones sin miedo. Nada se daña y siempre puedes
 apretar <b>"Reiniciar parámetros"</b>.</div>
 
-<h2 id="s9"><span class="n">10</span>Preguntas frecuentes</h2>
+<h2 id="s9"><span class="n">11</span>Preguntas frecuentes</h2>
 <h3>¿Necesito internet?</h3><p>No. Funciona sola en tu computador.</p>
 <h3>¿Puedo romper algo?</h3><p>No. Solo mueves perillas en tu pantalla; los datos originales no se tocan.</p>
 <h3>¿Por qué el plan abre más cupos que en 2026 si no cambié nada?</h3>
@@ -268,8 +300,11 @@ y con las horas de profesionales que realmente tienes disponibles.</p>
 <h3>¿Lo realizado en 2026 es toda la demanda que hubo?</h3>
 <p>No. Es lo que <b>alcanzó a tener cupo</b>. La gente que quedó en lista de espera no aparece, así que la
 necesidad real pudo ser algo mayor.</p>
+<h3>¿Para qué sirve la pestaña "Guía de oferta"?</h3>
+<p>La pestaña "Cupos por semana" dice <b>cuántos</b> cupos abrir; la "Guía de oferta" dice <b>qué prestaciones</b>
+ofrecer en cada profesional, para quién (edad) y en qué jornada. Son dos preguntas distintas y complementarias.</p>
 
-<h2 id="s10"><span class="n">11</span>Cuidado de los datos</h2>
+<h2 id="s10"><span class="n">12</span>Cuidado de los datos</h2>
 <div class="box warn"><b class="lab">🔒 Privacidad</b> La herramienta usa datos <b>sumados y anonimizados</b>: no muestra
 nombres ni RUT. Aun así, es información de gestión del CESFAM: compártela solo con quien corresponda, por los
 canales oficiales.</div>

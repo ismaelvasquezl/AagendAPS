@@ -699,11 +699,174 @@ def build_modelos():
 
 
 # =====================================================================================
+#  DECK 4 — PLANIFICADOR DE CUPOS (presentación para el equipo)
+# =====================================================================================
+def img_plan(name):
+    p = os.path.join("salidas/planificador/img", name)
+    return "data:image/png;base64," + base64.b64encode(open(p, "rb").read()).decode()
+
+
+def datos_planificador():
+    d = pd.read_parquet("salidas/cupos/base_limpia.parquet")
+    d["f_at"] = pd.to_datetime(d["f_at"], errors="coerce")
+    d = d[d["f_at"].dt.isocalendar()["year"] == 2026]
+    total = len(d)
+    nest = d["Categoría"].nunique()
+    inas = float(d[d["en_tasa"]]["y_noshow"].mean()) * 100
+    return total, nest, inas
+
+
+def build_planificador():
+    total, nest, inas = datos_planificador()
+    sc = img_plan("overview.png"); sc_panel = img_plan("panel.png"); sc_chart = img_plan("chart.png")
+    A = []
+    A.append({"cls": "cover", "html": f"""
+      <div class="eyebrow">Servicio de Salud Coquimbo · Herramienta de gestión</div>
+      <h1>Planificar los cupos<br>con datos, no a ojo</h1>
+      <div class="sub">Un tablero para dimensionar la agenda 2027, semana a semana</div>
+      <div class="meta">Base: {esn(total)} citas reales de 2026 · {nest} estamentos<br>
+      Presenta: _____________________ · {HOY}</div>""",
+      "notes": {"key": "Presentar la herramienta como apoyo para planificar con evidencia, fácil de usar por todos.",
+                "script": "Abre con la promesa: 'dejar de adivinar cuántos cupos abrir y empezar a planificarlos con los datos del año pasado'. Tranquiliza: no hay que saber estadística ni computación.",
+                "time": "1 min", "q": "'¿Hay que instalar algo?' → No, se abre como una página en el computador, sin internet."}})
+
+    A.append({"html": f"""
+      <div class="assert">Hoy los cupos se definen muchas veces <b>por costumbre</b>; eso deja agendas desajustadas</div>
+      <ul class="pts" style="margin-top:18px">
+        <li>Si se abren <b>pocos</b> cupos, crece la lista de espera.</li>
+        <li>Si se abren <b>de más</b> o en la semana equivocada, quedan horas vacías.</li>
+        <li>Cada hora mal puesta es una hora de un profesional que no llega al paciente.</li>
+      </ul>
+      <div class="callout" style="margin-top:18px">La pregunta de fondo: <b>¿cuántos cupos abrir, de cada profesional, cada semana del año?</b></div>
+      {foot('Planificador de cupos')}""",
+      "notes": {"key": "Instalar el problema: planificar a ojo tiene costo real en ambos sentidos.",
+                "script": "Da ejemplos del propio CESFAM (sin culpar a nadie). El punto: no es falta de ganas, es falta de una herramienta que ordene.",
+                "time": "1,5 min"}})
+
+    A.append({"html": f"""
+      <div class="assert">La idea: un <b>tablero</b> donde mueves perillas y ves al instante el plan de cupos</div>
+      <div class="cols"><div><ul class="pts">
+        <li>Parte de la <b>demanda real 2026</b>.</li>
+        <li>Tú ajustas supuestos (¿más pacientes?, ¿recordatorios?).</li>
+        <li>Muestra los cupos a abrir <b>semana a semana</b>.</li>
+      </ul></div>
+      <div class="callout">🌡️ Como el <b>termostato</b> de la casa: mueves la temperatura y ves el efecto de inmediato, sin saber cómo funciona por dentro.</div></div>
+      {foot('Planificador de cupos')}""",
+      "notes": {"key": "Desmitificar la herramienta con la analogía del termostato.",
+                "script": "Insiste: no hay que entender 'cómo funciona por dentro'; basta mover perillas y mirar. Esa es la idea que baja el miedo del equipo.",
+                "time": "1 min"}})
+
+    A.append({"html": f"""
+      <div class="assert">Todo cabe en <b>una pantalla</b>, en el computador, sin internet</div>
+      <div class="fill"><img src="{sc}" alt="pantalla del planificador"></div>
+      {foot('Planificador de cupos')}""",
+      "notes": {"key": "Mostrar la herramienta real para que deje de ser abstracta.",
+                "script": "Deja que la vean unos segundos. Señala las 4 zonas: perillas a la izquierda, números arriba, gráfico al centro, tabla abajo. Menciona que hay una guía paso a paso.",
+                "time": "1 min", "q": "'¿Es difícil de usar?' → Hay una guía con imágenes, sección por sección, para todo el equipo."}})
+
+    A.append({"cls": "divider", "html": """<div class="num">?</div>
+      <div class="eyebrow">En simple</div><h2 class="t">Cómo funciona</h2>
+      <div class="sub">Tres cosas: el gráfico, las perillas y el Excel</div>""",
+      "notes": {"key": "Divisor: pasamos a lo práctico.", "script": "'Veamos las tres partes que hay que entender, nada más.'", "time": "10 s"}})
+
+    A.append({"html": f"""
+      <div class="assert">El gráfico compara tu <b>plan 2027</b> con lo que <b>pasó en 2026</b></div>
+      <div class="cols ratio"><div><img src="{sc_chart}" alt="gráfico semanal"></div>
+      <div><ul class="pts">
+        <li><b>Barras grises</b>: lo real de 2026 (el fondo).</li>
+        <li><b>Línea azul</b>: tu plan 2027.</li>
+        <li>Abajo, cada punto es una <b>semana</b> (S1…S52).</li>
+        <li>Los <b>bajones</b> suelen ser feriados o vacaciones.</li>
+      </ul></div></div>
+      {foot('Planificador de cupos')}""",
+      "notes": {"key": "Enseñar a leer el gráfico: 2026 de fondo, 2027 adelante.",
+                "script": "La comparación con 2026 es la gracia: no planificas en el vacío, sino mirando lo que de verdad pasó. Señala un valle y explícalo.",
+                "time": "1,5 min"}})
+
+    A.append({"html": f"""
+      <div class="assert">Las perillas: pocas, claras y <b>sin riesgo</b> de romper nada</div>
+      <div class="cols ratio"><div><img src="{sc_panel}" alt="panel de perillas"></div>
+      <div><ul class="pts">
+        <li><b>Crecimiento</b>: ¿más o menos pacientes que 2026?</li>
+        <li><b>Reducción de inasistencia</b>: si hacemos recordatorios.</li>
+        <li><b>Sobrecupo</b>: un colchón extra, opcional.</li>
+        <li><b>Estamento / prestación</b>: para mirar a un profesional.</li>
+      </ul></div></div>
+      <div class="callout good">Si te pierdes, el botón <b>"Reiniciar"</b> deja todo como al inicio. Se puede probar sin miedo.</div>
+      {foot('Planificador de cupos')}""",
+      "notes": {"key": "Mostrar que las perillas son pocas y seguras.",
+                "script": "Recorre las perillas sin tecnicismo. Recalca 'Reiniciar': quita el miedo a equivocarse, clave en un equipo con poca práctica digital.",
+                "time": "1,5 min"}})
+
+    A.append({"html": f"""
+      <div class="assert">La decisión clave: <b>¿reponer las faltas?</b></div>
+      <div class="cols"><div><div class="callout"><b>Apagado</b> → abres cupos = demanda.<br>Algunos faltarán y esos cupos quedan vacíos.</div></div>
+      <div><div class="callout good"><b>Encendido</b> → abres cupos <b>de más</b> para compensar las faltas y <b>atender a todos</b>.</div></div></div>
+      <div class="callout warn" style="margin-top:20px">Hoy falta cerca del <b>{esp(inas)}</b>. Reponer ayuda a no dejar gente sin atención, pero exige tener horas disponibles. Es una decisión de gestión.</div>
+      {foot('Planificador de cupos')}""",
+      "notes": {"key": "Explicar 'reponer no-show' como una decisión, no un botón técnico.",
+                "script": "Da el ejemplo con números redondos: 'si de 100 citados faltan 16, para atender a 100 personas necesito abrir ~119'. Aclara que requiere horas reales disponibles.",
+                "time": "1,5 min", "q": "'¿Siempre conviene?' → No: solo si hay dotación para esos cupos extra; si no, genera sobrecarga."}})
+
+    A.append({"html": f"""
+      <div class="assert">Del tablero al <b>Excel</b>: un clic entrega el plan a la agenda</div>
+      <div class="cols"><div><ul class="pts">
+        <li>Botón <b>"Exportar CSV de cupos"</b>.</li>
+        <li>Se descarga una planilla que abre en Excel.</li>
+        <li>Trae: semana · estamento · prestación · cupos a abrir.</li>
+      </ul></div>
+      <div class="callout">Eso es lo que recibe quien <b>carga la agenda</b>: ya no un "ponle parecido al año pasado", sino un número por semana.</div></div>
+      {foot('Planificador de cupos')}""",
+      "notes": {"key": "Cerrar el círculo: la herramienta produce algo que se usa de verdad.",
+                "script": "El valor práctico está aquí: el plan baja a una planilla concreta para el agendador. Sin este paso, sería solo un lindo gráfico.",
+                "time": "1 min"}})
+
+    A.append({"html": f"""
+      <h2 class="t">Cómo lo vamos a usar</h2>
+      <ul class="pts" style="margin-top:14px">
+        <li><b>Una vez al año</b>: planificar los cupos de cada estamento para el año siguiente.</li>
+        <li><b>Por profesional</b>: ajustar con el criterio de quien conoce su agenda.</li>
+        <li><b>Revisar a mitad de año</b>: si cambió la demanda, reajustar.</li>
+        <li><b>Siempre</b>: contrastar con las <b>horas reales disponibles</b> antes de comprometer.</li>
+      </ul>
+      <div class="callout good" style="margin-top:20px">La herramienta propone; el equipo decide. Ordena la conversación con números.</div>
+      {foot('Planificador de cupos')}""",
+      "notes": {"key": "Volverlo rutina: cuándo y quién lo usa.",
+                "script": "Acuerda un momento del año para planificar (p.ej. noviembre) y quién lo lidera. La herramienta sin rutina no cambia nada.",
+                "time": "1,5 min"}})
+
+    A.append({"html": f"""
+      <h2 class="t">Honestidad sobre los límites</h2>
+      <ul class="pts" style="margin-top:14px">
+        <li>Es una <b>línea base</b> (parte del 2026), no una bola de cristal.</li>
+        <li>Lo realizado en 2026 <b>no incluye la lista de espera</b>: la necesidad real pudo ser mayor.</li>
+        <li>No conoce la <b>dotación</b>: hay que cruzar el plan con las horas disponibles.</li>
+        <li>Datos <b>anonimizados</b>, de uso interno del establecimiento.</li>
+      </ul>
+      <div class="callout" style="margin-top:18px">Decir los límites no la debilita: la hace confiable para decidir.</div>
+      {foot('Planificador de cupos')}""",
+      "notes": {"key": "Transparencia de límites = confianza.",
+                "script": "No la vendas como perfecta. Un equipo que conoce los límites la usa mejor y con más confianza.",
+                "time": "1 min"}})
+
+    A.append({"cls": "cover", "html": f"""
+      <div class="eyebrow">Gracias</div><h1>Planificar es<br>cuidar las horas</h1>
+      <div class="sub">Propongo usarla para dimensionar los cupos 2027 de un estamento piloto.</div>
+      <div class="meta">Planificador de cupos · CESFAM Tongoy + PSR Guanaqueros · {HOY}</div>""",
+      "notes": {"key": "Cierre con un primer paso concreto y de bajo riesgo.",
+                "script": "Pide empezar con UN estamento como piloto para planificar sus cupos 2027 y mostrar el método al resto.",
+                "time": "30 s"}})
+    return deck("Presentación — Planificador de Cupos · APS Tongoy/Guanaqueros",
+                "", (C["brand"], "#0e7490"), A)
+
+
+# =====================================================================================
 def main():
     os.makedirs(OUT, exist_ok=True)
     pairs = [("pres_ejecutivo.html", build_ejecutivo),
              ("pres_dashboard.html", build_dashboard),
-             ("pres_modelos.html", build_modelos)]
+             ("pres_modelos.html", build_modelos),
+             ("pres_planificador.html", build_planificador)]
     for fn, fx in pairs:
         html = fx()
         with open(os.path.join(OUT, fn), "w", encoding="utf-8") as f:

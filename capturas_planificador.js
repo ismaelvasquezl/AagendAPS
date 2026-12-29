@@ -31,9 +31,9 @@ const DIR = path.join(ROOT, 'salidas/planificador/img');
 
   // vista general + elementos
   await p.screenshot({ path: path.join(DIR, 'overview.png') });
-  await p.locator('.kpis').screenshot({ path: path.join(DIR, 'kpis.png') });
+  await p.locator('#viewCupos .kpis').screenshot({ path: path.join(DIR, 'kpis.png') });
   await p.locator('.grid > .panel').screenshot({ path: path.join(DIR, 'panel.png') });
-  await p.locator('.chartbox').first().screenshot({ path: path.join(DIR, 'chart.png') });
+  await p.locator('#viewCupos .chartbox').first().screenshot({ path: path.join(DIR, 'chart.png') });
 
   // vista general anotada: números de zona sobre cada región
   await p.evaluate(() => {
@@ -58,6 +58,16 @@ const DIR = path.join(ROOT, 'salidas/planificador/img');
   });
   await p.waitForTimeout(300);
   await p.screenshot({ path: path.join(DIR, 'overview_anotada.png') });
+
+  // --- Pestaña "Guía de oferta" (con un estamento seleccionado) ---
+  await p.reload();
+  await p.waitForTimeout(700);
+  await p.locator('#tabs').screenshot({ path: path.join(DIR, 'tabs.png') });
+  await p.click('#tabs button[data-v="oferta"]');
+  await p.selectOption('#fEst', 'MEDICO');
+  await p.waitForTimeout(600);
+  await p.locator('#viewOferta .kpis').screenshot({ path: path.join(DIR, 'oferta_cards.png') });
+  await p.locator('#viewOferta .chartbox').first().screenshot({ path: path.join(DIR, 'oferta_catalogo.png') });
 
   console.log('Capturas generadas en', DIR);
   await b.close();

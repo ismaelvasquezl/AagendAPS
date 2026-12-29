@@ -82,7 +82,8 @@ El puente entre oferta y demanda es el mapeo `RUN ↔ ID_PROFESIONAL ↔ CENTRO 
     (a) **Ejecutivo** — para jefaturas; (b) **Dashboard** — foco en los 5 estamentos que lideran el
     registro (Médico, TENS, Kinesiólogo, Enfermera/o, Matrón/a); (c) **Modelos** — nivel científico
     explicado en simple; (d) **Planificador** — presenta la herramienta de cupos al equipo (analogías,
-    captura real, decisión de reponer no-show, uso en la gestión). Comando: `python3 presentaciones.py`.
+    captura real, decisión de reponer no-show, **pestaña Guía de oferta** y uso en la gestión; 15
+    diapositivas). Comando: `python3 presentaciones.py`.
 13. **Planificador de cupos 2027 (dashboard interactivo).** Dimensiona cupos por **semana ISO del año**,
     estamento y prestación, con lo **realizado en 2026 de fondo** (fantasma). Parámetros en vivo:
     crecimiento de demanda, reducción de inasistencia (recordatorios), sobrecupo y política "reponer
@@ -90,9 +91,16 @@ El puente entre oferta y demanda es el mapeo `RUN ↔ ID_PROFESIONAL ↔ CENTRO 
     estamento y **exportación CSV** (semana×estamento×prestación) que abre en Excel. Chart.js
     vendorizado, offline. Base: patrón semanal de demanda 2026 (línea base, no pronóstico cerrado;
     el realizado 2026 no incluye lista de espera). Comando: `python3 planificador.py`.
+    - **Pestaña "Guía de oferta" (qué prestaciones ofertar).** Por categoría profesional, catálogo de
+      prestaciones con volumen 2026, **clasificación A/B/C (Pareto)** (oferta base vs. ocasional),
+      **grupo etario principal** (resalta prioridad MAIS: 0-4 y 65+), **jornada** donde se concentra,
+      inasistencia, **intensidad por 1.000 inscritos (per cápita)** y una recomendación por regla
+      (recordatorios si inasistencia ≥20%, prioridad MAIS, revisar jornada). Gráficos de demanda por
+      tramo etario y por jornada. Exporta `catalogo_oferta_2027.csv`.
 14. **Guía de uso del planificador (pedagógica).** Documento HTML imprimible pensado para un equipo
     **sin conocimientos de estadística ni de informática**: cómo abrir el archivo, las 4 zonas de la
-    pantalla, significado de cada número y cada control con ejemplos, cómo exportar a Excel, glosario
+    pantalla, significado de cada número y cada control con ejemplos, **la pestaña Guía de oferta**
+    (catálogo por estamento, clase A/B/C, edad, jornada, per cápita), cómo exportar a Excel, glosario
     de palabras y un ejemplo guiado. Incrusta **capturas reales** (incl. una vista anotada). Requiere
     generar antes las imágenes del planificador. Comando: `python3 guia_planificador.py`.
 

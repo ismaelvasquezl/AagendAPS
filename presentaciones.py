@@ -821,6 +821,34 @@ def build_planificador():
                 "script": "El valor práctico está aquí: el plan baja a una planilla concreta para el agendador. Sin este paso, sería solo un lindo gráfico.",
                 "time": "1 min"}})
 
+    A.append({"cls": "divider", "html": """<div class="num">+</div>
+      <div class="eyebrow">Segunda pestaña</div><h2 class="t">No solo cuántos: también qué ofertar</h2>
+      <div class="sub">La guía de oferta por profesional</div>""",
+      "notes": {"key": "Marcar el paso de 'cuántos cupos' a 'qué prestaciones'.",
+                "script": "'Ya sabemos cuántos cupos. La segunda pregunta es: ¿de qué?'", "time": "10 s"}})
+
+    A.append({"html": f"""
+      <div class="assert">Por cada profesional, la herramienta propone <b>qué prestaciones ofertar</b></div>
+      <div class="fill"><img src="{img_plan('oferta_catalogo.png')}" alt="catálogo de oferta"></div>
+      {foot('Planificador de cupos')}""",
+      "notes": {"key": "Mostrar el catálogo real de oferta.",
+                "script": "Explica que, por estamento, ordena las prestaciones según lo realmente hecho en 2026. La columna Clase A/B/C dice qué es base y qué es ocasional.",
+                "time": "1 min", "q": "'¿De dónde sale?' → Del mismo registro 2026, ordenado por volumen."}})
+
+    A.append({"html": f"""
+      <div class="assert">Cada prestación, ordenada por importancia y <b>para quién</b></div>
+      <div class="cols"><div><ul class="pts">
+        <li><b>Clase A/B/C</b>: qué asegurar (base) vs. lo ocasional.</li>
+        <li><b>Grupo etario</b>: a quién atiende (prioriza 0-4 y 65+, MAIS).</li>
+        <li><b>Jornada</b>: dónde se concentra (normal, extensión o sábado).</li>
+        <li><b>Per cápita</b>: el peso real de cada grupo en la población.</li>
+      </ul></div>
+      <div class="callout good">Cada prestación trae una <b>recomendación</b> automática (p. ej. "reforzar recordatorios") y el catálogo se <b>exporta a Excel</b>.</div></div>
+      {foot('Planificador de cupos')}""",
+      "notes": {"key": "Qué entrega la guía de oferta y cómo baja a la acción.",
+                "script": "Recorre las cuatro cosas que muestra. Cierra con la recomendación automática y el export a Excel: es lo que el equipo usa para decidir qué ofertar.",
+                "time": "1,5 min"}})
+
     A.append({"html": f"""
       <h2 class="t">Cómo lo vamos a usar</h2>
       <ul class="pts" style="margin-top:14px">

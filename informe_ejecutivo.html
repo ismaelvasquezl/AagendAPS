@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<title>Informe Ejecutivo · Gestión de Agendas APS</title>
+<style>
+:root{--head:#0b4ea2;--brand2:#00857a;--accent:#0b4ea2;--txt:#191919;--mut:#5b6775;--pos:#1b9e77;--neg:#d64550;--warn:#e0a500;--line:#e2e8f0;}
+*{box-sizing:border-box}
+body{font-family:system-ui,'Segoe UI',-apple-system,Roboto,sans-serif;color:var(--txt);line-height:1.55;margin:0;background:#f4f6f9}
+.page{max-width:900px;margin:0 auto;background:#fff;padding:40px 48px;box-shadow:0 1px 6px rgba(0,0,0,.08);border-top:5px solid var(--brand2)}
+.masthead{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.masthead .eyebrow{font-size:10.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--head);font-weight:700;margin-bottom:5px}
+.logo-img{height:48px;width:auto;object-fit:contain}
+.logo-mono{height:48px;width:48px;border-radius:9px;background:var(--head);color:#fff;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:700}
+h1{font-size:25px;color:var(--head);margin:0 0 2px}
+h2{font-size:18px;color:var(--head);border-left:5px solid var(--accent);padding-left:10px;margin:34px 0 14px}
+h3{font-size:15px;color:var(--head);margin:0 0 10px}
+.sub{color:var(--mut);font-size:13px;margin-bottom:18px}
+.tag{display:inline-block;background:#eef4fa;color:var(--accent);font-size:11px;font-weight:600;padding:2px 9px;border-radius:10px;margin-bottom:14px}
+.exec{background:#f7fafc;border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:10px 0 6px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px}
+.kpi .v{font-size:21px;font-weight:720;color:var(--head)}
+.kpi .l{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
+ul.key{margin:8px 0 0;padding-left:0;list-style:none}
+ul.key li{padding:6px 0 6px 26px;position:relative;border-bottom:1px dashed var(--line)}
+ul.key li:before{content:"▸";position:absolute;left:6px;color:var(--accent);font-weight:700}
+.res{border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0;break-inside:avoid}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}
+.grid4 p{margin:2px 0 0;font-size:13px}
+.lbl{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;font-weight:700}
+.ana{color:#4a3a00}
+p.ana{background:#fff8e1;border-radius:6px;padding:6px 9px}
+p.rp{background:#eef7f2;border-radius:6px;padding:6px 9px;font-weight:600}
+.bar{display:grid;grid-template-columns:120px 1fr 150px;align-items:center;gap:10px;margin:5px 0;font-size:12.5px}
+.bar .track{background:#eef2f6;border-radius:5px;height:14px;overflow:hidden}
+.bar .track div{background:var(--accent);height:100%}
+.gloss{break-inside:avoid;border-bottom:1px solid var(--line);padding:9px 0}
+dt{font-weight:700;color:var(--head);font-size:14px}
+dd{margin:3px 0 0;font-size:13px}
+.note{background:#fff6e5;border:1px solid #f0d58a;color:#7a5b00;font-size:12.5px;padding:10px 14px;border-radius:8px;margin:14px 0}
+.foot{margin-top:28px;border-top:1px solid var(--line);padding-top:12px;color:var(--mut);font-size:11px}
+@media print{body{background:#fff}.page{box-shadow:none;max-width:none;padding:0 6mm}h2{break-after:avoid}@page{margin:14mm}}
+</style></head>
+<body><div class="page">
+<div class="masthead"><div class="logo-mono">✚</div><div><div class="eyebrow">Servicio de Salud Coquimbo · Atención Primaria</div><div class="tag">INFORME EJECUTIVO · USO INTERNO</div></div></div>
+<h1>Gestión de Agendas en Atención Primaria</h1>
+<div class="sub">CESFAM Tongoy + Posta de Salud Rural Guanaqueros · Oferta, demanda e inasistencia · Emitido 24-12-2026</div>
+
+<div class="exec">
+<h3>Resumen ejecutivo</h3>
+<p>Se integraron tres fuentes de datos —la <b>oferta</b> de horas, la <b>demanda</b> real de
+citas y la <b>población</b> inscrita (per cápita)— en un solo tablero y modelo para apoyar la
+planificación de las agendas. El análisis cubre 122 profesionales y permite ver, por
+centro y por estamento, cuánta agenda se ocupa, cuánta se pierde por inasistencia y cuánta
+demanda se espera en 2027.</p>
+<ul class="key">
+<li>La agenda disponible se ocupa en un <b>65,3%</b>: hay capacidad que todavía no llega al paciente.</li>
+<li>La inasistencia real (el paciente no llega) es de <b>15,5%</b> sobre las citas con desenlace.</li>
+<li>Un modelo predictivo anticipa qué citas tienen alto riesgo de inasistencia (calidad buena, AUC 0.825).</li>
+<li>Para 2027 se proyectan <b>80.111</b> citas; con recordatorios se podrían <b>recuperar ~2.460</b> atenciones hoy perdidas.</li>
+</ul>
+</div>
+
+<div class="kpis">
+<div class="kpi"><div class="v">122</div><div class="l">Profesionales</div></div>
+<div class="kpi"><div class="v">178.793</div><div class="l">Cupos disponibles</div></div>
+<div class="kpi"><div class="v">65,3%</div><div class="l">% Ocupación</div></div>
+<div class="kpi"><div class="v">15,5%</div><div class="l">Inasistencia real</div></div>
+<div class="kpi"><div class="v">78.286</div><div class="l">Citas registradas</div></div>
+</div>
+
+<h2>Cómo leer cada resultado</h2>
+<p class="sub">Cada indicador explicado en lenguaje técnico y con una analogía simple, para que cualquier integrante del equipo lo interprete.</p>
+
+    <div class="res">
+      <h3>% Ocupación de la agenda</h3>
+      <div class="grid4">
+        <div><span class="lbl">¿Qué mide?</span><p>Qué parte de los cupos realmente disponibles (quitando los bloqueados) se usó o se comprometió con pacientes.</p></div>
+        <div><span class="lbl">Analogía</span><p class="ana">Es como un <b>hotel</b>: de las piezas que sí se podían arrendar, cuántas se ocuparon. Un hotel con 65% de ocupación tiene aún piezas vacías que podría llenar.</p></div>
+        <div><span class="lbl">Nuestro resultado</span><p class="rp"><b>65,3%</b> de ocupación global. Un <b>13,7%</b> de los cupos está bloqueado y un <b>34,7%</b> quedó libre.</p></div>
+        <div><span class="lbl">Qué hacer</span><p>Revisar agendas con mucho bloqueo o muchos cupos libres: ahí hay capacidad que no está llegando a los pacientes.</p></div>
+      </div>
+    </div>
+    <div class="res">
+      <h3>Inasistencia real (no-show)</h3>
+      <div class="grid4">
+        <div><span class="lbl">¿Qué mide?</span><p>De las citas que ya tuvieron desenlace (el paciente vino o no), qué porcentaje el paciente NO se presentó.</p></div>
+        <div><span class="lbl">Analogía</span><p class="ana">Como una <b>reserva de restaurante</b> que no llega: la mesa se preparó, pero nadie se sentó. Ese cupo se perdió y otro paciente pudo haberlo usado.</p></div>
+        <div><span class="lbl">Nuestro resultado</span><p class="rp"><b>15,5%</b> de inasistencia global (10.625 ausencias de 68.740 citas resueltas). Más alta en NUTRICIÓN (33,9%); TERAPEUTA OCUPACIONAL (24,7%); PODOLOGO (22,5%); más baja en TECNICO PARAMEDICO (0,1%); QUIMICO FARMACEUTICO (0,3%); MEDICO (8,2%).</p></div>
+        <div><span class="lbl">Qué hacer</span><p>Priorizar recordatorios y reconfirmación en los estamentos de mayor inasistencia.</p></div>
+      </div>
+    </div>
+    <div class="res">
+      <h3>Modelo predictivo de inasistencia</h3>
+      <div class="grid4">
+        <div><span class="lbl">¿Qué mide?</span><p>Un <b>modelo predictivo</b> es una receta que aprende de los datos del pasado (quién asistió y quién no) para estimar, en cada cita nueva, la probabilidad de que el paciente no asista. No hay que saber matemáticas para usarlo: entrega un % de riesgo por cita.</p></div>
+        <div><span class="lbl">Analogía</span><p class="ana">Como el <b>pronóstico del tiempo</b>: no asegura que lloverá, pero dice "80% de probabilidad", y uno decide si llevar paraguas (reconfirmar el cupo).</p></div>
+        <div><span class="lbl">Nuestro resultado</span><p class="rp">Capacidad de distinguir quién faltará: <b>AUC 0.825</b> (0,5 sería azar; 1,0 perfecto). Supera a una regla simple (AUC 0.648) y no es casualidad (p=0.00498). El principal predictor es el tiempo de espera.</p></div>
+        <div><span class="lbl">Qué hacer</span><p>Usar la probabilidad para reconfirmar o sobre-agendar (overbooking) los cupos de mayor riesgo, sin castigar al paciente.</p></div>
+      </div>
+    </div>
+    <div class="res">
+      <h3>Proyección de demanda 2027</h3>
+      <div class="grid4">
+        <div><span class="lbl">¿Qué mide?</span><p>Estimación de cuántas citas se agendarán en 2027, repartidas por mes, reusando el patrón real de 2026 sobre el calendario 2027.</p></div>
+        <div><span class="lbl">Analogía</span><p class="ana">Como estimar las <b>ventas del próximo año</b> mirando las del año pasado y ajustando por los días hábiles y feriados que tendrá el año nuevo.</p></div>
+        <div><span class="lbl">Nuestro resultado</span><p class="rp"><b>80.111</b> citas proyectadas; <b>67.813</b> atenciones esperadas y <b>12.298</b> inasistencias. Mes más alto: Nov; más bajo: Ene.</p></div>
+        <div><span class="lbl">Qué hacer</span><p>Planificar dotación y campañas por mes. Con recordatorios se podrían recuperar ~<b>2.460</b> atenciones al año.</p></div>
+      </div>
+    </div>
+    <div class="res">
+      <h3>Tasa de uso por 1.000 inscritos</h3>
+      <div class="grid4">
+        <div><span class="lbl">¿Qué mide?</span><p>Cuántas citas genera cada grupo de edad por cada 1.000 personas inscritas, usando la población per cápita como denominador.</p></div>
+        <div><span class="lbl">Analogía</span><p class="ana">Como medir <b>litros por persona</b> en vez de litros totales: permite comparar grupos de distinto tamaño de forma justa.</p></div>
+        <div><span class="lbl">Nuestro resultado</span><p class="rp">Mayor intensidad de uso en <b>65+</b> (13.474/1.000) y <b>0-4</b> (12.137/1.000): adultos mayores y primera infancia.</p></div>
+        <div><span class="lbl">Qué hacer</span><p>Dimensionar la oferta de crónicos (65+) e infantil, coherente con el modelo MAIS.</p></div>
+      </div>
+    </div>
+
+<h2>Composición de la agenda (oferta)</h2>
+<p class="sub">En qué estado quedaron los cupos del reporte de horas.</p>
+<div class="bar"><span>Asistidas</span><div class="track"><div style="width:43%"></div></div><b>76.047 (42,5%)</b></div><div class="bar"><span>No Asistidas</span><div class="track"><div style="width:9%"></div></div><b>15.444 (8,6%)</b></div><div class="bar"><span>Citadas</span><div class="track"><div style="width:5%"></div></div><b>9.305 (5,2%)</b></div><div class="bar"><span>Bloqueadas</span><div class="track"><div style="width:14%"></div></div><b>24.542 (13,7%)</b></div><div class="bar"><span>Libres</span><div class="track"><div style="width:30%"></div></div><b>53.455 (29,9%)</b></div>
+
+<h2>Glosario de términos estadísticos</h2>
+<p class="sub">Definición técnica + analogía para lectura rápida.</p>
+<dl><div class="gloss"><dt>Promedio (media)</dt>
+      <dd><span class="lbl">Definición</span> Suma de los valores dividida por su cantidad.<br>
+      <span class="lbl">Analogía</span> <span class="ana">El "typical": si 5 agendas tienen 10, 20, 30, 40 y 50 cupos, el promedio es 30.</span></dd></div><div class="gloss"><dt>Mediana (P50)</dt>
+      <dd><span class="lbl">Definición</span> El valor del medio: la mitad de los casos está por debajo y la mitad por encima.<br>
+      <span class="lbl">Analogía</span> <span class="ana">Si ordenas a los pacientes por días de espera, la mediana es el que queda justo al medio de la fila.</span></dd></div><div class="gloss"><dt>Percentil 90 (P90)</dt>
+      <dd><span class="lbl">Definición</span> El valor bajo el cual queda el 90% de los casos.<br>
+      <span class="lbl">Analogía</span> <span class="ana">El P90 de espera es "casi el peor caso habitual": solo 1 de cada 10 esperó más que eso.</span></dd></div><div class="gloss"><dt>Porcentaje / proporción</dt>
+      <dd><span class="lbl">Definición</span> Parte de un total expresada sobre 100.<br>
+      <span class="lbl">Analogía</span> <span class="ana">De cada 100 citas, cuántas fueron inasistencia.</span></dd></div><div class="gloss"><dt>Tasa por 1.000</dt>
+      <dd><span class="lbl">Definición</span> Eventos por cada 1.000 personas de la población.<br>
+      <span class="lbl">Analogía</span> <span class="ana">Permite comparar centros o grupos de distinto tamaño, como "goles por partido" en vez de goles totales.</span></dd></div><div class="gloss"><dt>Intervalo de confianza 95% (IC95%)</dt>
+      <dd><span class="lbl">Definición</span> Rango en el que, con 95% de confianza, está el valor real.<br>
+      <span class="lbl">Analogía</span> <span class="ana">Como el margen de error de una encuesta: "15% ± 1 punto". No es un número exacto, es un rango creíble.</span></dd></div><div class="gloss"><dt>Bootstrap</dt>
+      <dd><span class="lbl">Definición</span> Técnica que remuestrea los datos muchas veces para estimar la incertidumbre (el IC).<br>
+      <span class="lbl">Analogía</span> <span class="ana">Como repetir la encuesta mil veces con los mismos encuestados para ver cuánto baila el resultado.</span></dd></div><div class="gloss"><dt>AUC-ROC</dt>
+      <dd><span class="lbl">Definición</span> Probabilidad de que el modelo le dé mayor riesgo a quien falta que a quien asiste. 0,5=azar; 1,0=perfecto.<br>
+      <span class="lbl">Analogía</span> <span class="ana">Si tomas al azar un ausente y un asistente, ¿cuántas veces el modelo acierta quién es quién? 0,82 = 82%.</span></dd></div><div class="gloss"><dt>AUC-PR</dt>
+      <dd><span class="lbl">Definición</span> Rendimiento del modelo enfocado en detectar el evento poco frecuente (la inasistencia).<br>
+      <span class="lbl">Analogía</span> <span class="ana">Como un detector de metales: importa cuántas alarmas eran de verdad oro, no solo cuántas veces sonó.</span></dd></div><div class="gloss"><dt>Brier / LogLoss</dt>
+      <dd><span class="lbl">Definición</span> Miden qué tan bien calibradas y acertadas son las probabilidades (más bajo = mejor).<br>
+      <span class="lbl">Analogía</span> <span class="ana">No basta decir "80%": si dices 80% debe cumplirse ~80% de las veces. Esto lo califica.</span></dd></div><div class="gloss"><dt>Calibración</dt>
+      <dd><span class="lbl">Definición</span> Qué tan cerca están las probabilidades predichas de la realidad observada.<br>
+      <span class="lbl">Analogía</span> <span class="ana">Si el pronóstico dice 30% de lluvia, debería llover ~3 de cada 10 de esos días.</span></dd></div><div class="gloss"><dt>Validación cruzada (k-fold)</dt>
+      <dd><span class="lbl">Definición</span> Se parte la data en k trozos, se entrena en unos y se prueba en otros, rotando.<br>
+      <span class="lbl">Analogía</span> <span class="ana">Como estudiar con unas preguntas y rendir con otras distintas, varias veces, para no "memorizar".</span></dd></div><div class="gloss"><dt>Walk-forward (validación temporal)</dt>
+      <dd><span class="lbl">Definición</span> Entrenar con el pasado y probar con el futuro, imitando el uso real.<br>
+      <span class="lbl">Analogía</span> <span class="ana">Predecir octubre-diciembre habiendo visto solo enero-septiembre: como se usará de verdad.</span></dd></div><div class="gloss"><dt>Test de permutación / p-valor</dt>
+      <dd><span class="lbl">Definición</span> Compara el modelo contra resultados al azar; el p-valor es la probabilidad de que lo observado sea casualidad.<br>
+      <span class="lbl">Analogía</span> <span class="ana">Si barajas las respuestas 200 veces y el modelo real casi nunca es superado, no fue suerte (p pequeño).</span></dd></div><div class="gloss"><dt>Línea base (baseline)</dt>
+      <dd><span class="lbl">Definición</span> Un método simple de referencia para saber si el modelo aporta.<br>
+      <span class="lbl">Analogía</span> <span class="ana">El "ranking de la casa": si tu modelo no le gana a una regla obvia, no vale la pena.</span></dd></div><div class="gloss"><dt>Lead time (tiempo de espera)</dt>
+      <dd><span class="lbl">Definición</span> Días entre que se agenda la cita y la fecha de atención.<br>
+      <span class="lbl">Analogía</span> <span class="ana">Mientras más lejos la cita, más fácil olvidarla: como una invitación para dentro de dos meses.</span></dd></div><div class="gloss"><dt>Overbooking (sobre-agenda)</dt>
+      <dd><span class="lbl">Definición</span> Agendar algo más de la capacidad, anticipando que algunos faltarán.<br>
+      <span class="lbl">Analogía</span> <span class="ana">Como las aerolíneas: venden un par de asientos extra porque saben que algunos no se presentan.</span></dd></div><div class="gloss"><dt>Estacionalidad</dt>
+      <dd><span class="lbl">Definición</span> Patrones que se repiten por época del año o día de la semana.<br>
+      <span class="lbl">Analogía</span> <span class="ana">Como el helado: se vende más en verano. La agenda también tiene sus meses y días peak.</span></dd></div><div class="gloss"><dt>MAE / RMSE / WAPE</dt>
+      <dd><span class="lbl">Definición</span> Miden el error del pronóstico de demanda (más bajo = mejor).<br>
+      <span class="lbl">Analogía</span> <span class="ana">Qué tan lejos quedó la predicción de lo que de verdad pasó, en promedio.</span></dd></div><div class="gloss"><dt>Dígito verificador (módulo 11)</dt>
+      <dd><span class="lbl">Definición</span> Cálculo que valida que un RUN esté bien formado.<br>
+      <span class="lbl">Analogía</span> <span class="ana">El último dígito del RUN es un "candado": si no calza, el RUN probablemente tiene un error de tipeo.</span></dd></div></dl>
+
+<h2>Metodología y límites honestos</h2>
+<ul class="key">
+<li><b>Oferta</b>: reporte "Hora Profesional v/s Pacientes Atendidos" (cupos disponibles, bloqueados, libres).</li>
+<li><b>Demanda</b>: "Listado de cupos agendados" (citas registradas y su desenlace). Son citas registradas, <b>no</b> la demanda insatisfecha ni la lista de espera.</li>
+<li><b>Inasistencia</b>: se calcula solo sobre citas con desenlace (asistió / no se presentó); los cupos sin cierre no entran en la tasa.</li>
+<li><b>Proyección 2027</b>: línea base que reasigna el patrón real 2026 al calendario 2027 (feriados incluidos). No asume crecimiento salvo que se le indique una meta.</li>
+<li><b>Per cápita</b>: a nivel establecimiento (incluye el sector Guanaqueros); no existe per cápita propio de Guanaqueros.</li>
+<li>Las diferencias entre oferta y demanda se auditan, no se fuerzan a cuadrar: provienen de extractos distintos.</li>
+</ul>
+
+<div class="note">⚠️ <b>Confidencialidad.</b> Este informe usa solo cifras agregadas. Las bases de origen contienen RUN y nombres (Ley 19.628 y Ley 20.584): manéjelas con reserva y anonimice antes de compartir resultados individualizados.</div>
+
+<div class="foot">Proyecto integrado AagendAPS · Generado automáticamente desde los datos del periodo cargado · 24-12-2026</div>
+</div></body></html>

@@ -90,6 +90,12 @@ El puente entre oferta y demanda es el mapeo `RUN ↔ ID_PROFESIONAL ↔ CENTRO 
     estamento y **exportación CSV** (semana×estamento×prestación) que abre en Excel. Chart.js
     vendorizado, offline. Base: patrón semanal de demanda 2026 (línea base, no pronóstico cerrado;
     el realizado 2026 no incluye lista de espera). Comando: `python3 planificador.py`.
+    - **Pestaña "Guía de oferta" (qué prestaciones ofertar).** Por categoría profesional, catálogo de
+      prestaciones con volumen 2026, **clasificación A/B/C (Pareto)** (oferta base vs. ocasional),
+      **grupo etario principal** (resalta prioridad MAIS: 0-4 y 65+), **jornada** donde se concentra,
+      inasistencia, **intensidad por 1.000 inscritos (per cápita)** y una recomendación por regla
+      (recordatorios si inasistencia ≥20%, prioridad MAIS, revisar jornada). Gráficos de demanda por
+      tramo etario y por jornada. Exporta `catalogo_oferta_2027.csv`.
 14. **Guía de uso del planificador (pedagógica).** Documento HTML imprimible pensado para un equipo
     **sin conocimientos de estadística ni de informática**: cómo abrir el archivo, las 4 zonas de la
     pantalla, significado de cada número y cada control con ejemplos, cómo exportar a Excel, glosario

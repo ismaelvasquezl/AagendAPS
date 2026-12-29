@@ -72,6 +72,7 @@ El puente entre oferta y demanda es el mapeo `RUN ↔ ID_PROFESIONAL ↔ CENTRO 
 | `informe_modelos.py` | Informe HTML pedagógico de la comparación de modelos | `informe_modelos.html` |
 | `gen_colab.py` | Genera notebook de Colab con datos anonimizados incluidos | `Modelos_Inasistencia_APS_Colab.ipynb` |
 | `presentaciones.py` | Genera 3 presentaciones HTML offline (deck slides) con modo presentador | `salidas/presentaciones/pres_*.html` |
+| `planificador.py` | Dashboard interactivo de planificación de cupos 2027 por semana/estamento/prestación | `salidas/planificador/planificador_cupos.html` |
 
 12. **Presentaciones (3 decks HTML).** Motor de slides autocontenido (sin dependencias): navegación
     por teclado, barra de progreso, vista índice, exportable a PDF y **modo presentador con guión**
@@ -80,6 +81,13 @@ El puente entre oferta y demanda es el mapeo `RUN ↔ ID_PROFESIONAL ↔ CENTRO 
     (a) **Ejecutivo** — para jefaturas; (b) **Dashboard** — foco en los 5 estamentos que lideran el
     registro (Médico, TENS, Kinesiólogo, Enfermera/o, Matrón/a); (c) **Modelos** — nivel científico
     explicado en simple. Comando: `python3 presentaciones.py`.
+13. **Planificador de cupos 2027 (dashboard interactivo).** Dimensiona cupos por **semana ISO del año**,
+    estamento y prestación, con lo **realizado en 2026 de fondo** (fantasma). Parámetros en vivo:
+    crecimiento de demanda, reducción de inasistencia (recordatorios), sobrecupo y política "reponer
+    no-show" (cupos brutos vs netos). Alterna cupos a abrir / atenciones esperadas, resumen por
+    estamento y **exportación CSV** (semana×estamento×prestación) que abre en Excel. Chart.js
+    vendorizado, offline. Base: patrón semanal de demanda 2026 (línea base, no pronóstico cerrado;
+    el realizado 2026 no incluye lista de espera). Comando: `python3 planificador.py`.
 
 ---
 
@@ -111,6 +119,9 @@ python3 gen_colab.py --base salidas/cupos/base_limpia.parquet \
 
 # 5) Presentaciones (3 decks HTML: ejecutivo, dashboard, modelos)
 python3 presentaciones.py
+
+# 6) Planificador interactivo de cupos 2027
+python3 planificador.py
 ```
 
 Los resultados aparecen en `salidas/`. El dashboard se abre en el navegador.

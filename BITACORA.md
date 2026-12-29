@@ -71,6 +71,15 @@ El puente entre oferta y demanda es el mapeo `RUN ↔ ID_PROFESIONAL ↔ CENTRO 
 | `analisis_modelos.py` | Entrena/compara 4 modelos + análisis temporal, jornada y controles; gráficos PNG | `salidas/modelos/*` |
 | `informe_modelos.py` | Informe HTML pedagógico de la comparación de modelos | `informe_modelos.html` |
 | `gen_colab.py` | Genera notebook de Colab con datos anonimizados incluidos | `Modelos_Inasistencia_APS_Colab.ipynb` |
+| `presentaciones.py` | Genera 3 presentaciones HTML offline (deck slides) con modo presentador | `salidas/presentaciones/pres_*.html` |
+
+12. **Presentaciones (3 decks HTML).** Motor de slides autocontenido (sin dependencias): navegación
+    por teclado, barra de progreso, vista índice, exportable a PDF y **modo presentador con guión**
+    (mensaje clave + guión + tiempo + posibles preguntas por diapositiva). Técnicas aplicadas:
+    aserción-evidencia (título = conclusión), números grandes, divisores de sección y narrativa.
+    (a) **Ejecutivo** — para jefaturas; (b) **Dashboard** — foco en los 5 estamentos que lideran el
+    registro (Médico, TENS, Kinesiólogo, Enfermera/o, Matrón/a); (c) **Modelos** — nivel científico
+    explicado en simple. Comando: `python3 presentaciones.py`.
 
 ---
 
@@ -99,6 +108,9 @@ python3 analisis_modelos.py --base salidas/cupos/base_limpia.parquet --out salid
 python3 informe_modelos.py --dir salidas/modelos --out salidas/informe_modelos.html
 python3 gen_colab.py --base salidas/cupos/base_limpia.parquet \
   --out salidas/Modelos_Inasistencia_APS_Colab.ipynb
+
+# 5) Presentaciones (3 decks HTML: ejecutivo, dashboard, modelos)
+python3 presentaciones.py
 ```
 
 Los resultados aparecen en `salidas/`. El dashboard se abre en el navegador.
